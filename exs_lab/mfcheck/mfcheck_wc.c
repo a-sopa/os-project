@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
-int run_ls(char *argv[]){
+int run_wc(char *argv[]){
     int status;
     pid_t childPid;
 

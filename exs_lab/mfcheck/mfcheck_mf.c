@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
         int status;
         wait(&status);
 
-        if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
+        if (WIFEXITED(status) && WEXITSTATUS(status) == 0) 
             succeeded++;
         else
             failed++;
