@@ -31,7 +31,7 @@ int run_wc(char *argv[]){
 int main(int argc, char *argv[]){
     int status;
 
-    status = run_ls(argv);
+    status = run_wc(argv);
 
     if (status == -1) {
         perror("run_ls");

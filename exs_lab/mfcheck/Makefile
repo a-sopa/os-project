@@ -3,7 +3,7 @@
 #
 CC = gcc
 CFLAGS = -g -Wall -std=c17
-TARGETS = mfcheck mfcheck_wc mfcheck_mf
+TARGETS = mfcheck mfcheck_wc
 
 .PHONY: all clean
 
