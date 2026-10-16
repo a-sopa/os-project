@@ -19,3 +19,12 @@ The program simulates a data center that manages servers, VM types, reservations
   resolution.
 - `constants.h`: Limits used by the data center, reservations, VM types, and
   identifiers.
+
+
+#### Notas de Projeto
+
+Basicamente o que temos de fazer é:
+- Ordenar os ficheiros .conf;
+- Usar um for (exterior) para iterar sobre os varios ficheiros conf, utilizando fd = open(...);
+- Dentro de cada ficheiro fazer um while/for até chegar ao EOF, em que executa cada linha de texto por ordem;
+- Para escolher esse comando temos de fazer um switch case (que está basicamente implementado) temos só de adaptar provavelmente
