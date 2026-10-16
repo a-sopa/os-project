@@ -41,7 +41,7 @@ int main(int argc, char **argv){
 	}
 
 	while(1){
-		switch (get_next_command(STDIN_FILENO)){
+		switch (get_next_command(STDIN_FILENO)){ //Vamos ter de passar o fd
 			case CMD_DEFINE: {
 				VMType vmtype;
 
