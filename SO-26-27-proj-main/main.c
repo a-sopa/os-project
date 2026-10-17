@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <dirent.h>
+#include <string.h>
 
 #include "parser.h"
 #include "datacenter.h"
@@ -39,6 +41,26 @@ int main(int argc, char **argv){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		return 1;
 	}
+
+	struct dirent **fileList; //Ponteiro para array de ponteiros
+	int num_files = get_conf_files(argv[5], &fileList); //Ler a diretoria
+
+	if (num_files < 0){
+		perror("Erro ao ler a diretoria");
+		return 1;
+	}
+	//---------------------------------
+	// TESTE ORGANIZACAO FICHEIROS CONF
+	if (num_files == 0){
+		printf("NO Files Found\n");
+	}
+	
+	for(int i = 0; i < num_files; i++){
+		printf(" %d: %s\n", i+1, fileList[i]->d_name);
+		free(fileList[i]);
+	}
+	free(fileList);
+	//---------------------------------
 
 	while(1){
 		switch (get_next_command(STDIN_FILENO)){ //Vamos ter de passar o fd

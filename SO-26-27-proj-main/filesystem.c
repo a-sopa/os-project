@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <dirent.h>
 
 int path_exists(const char *path){
   struct stat st;
@@ -43,4 +44,13 @@ int absolute_path(const char *path, char *buffer, size_t size){
 
   free(resolved);
   return 0;
+}
+
+static int filter_conf(const struct dirent *entry){
+  char *ext = strrchr(entry->d_name, '.'); // ext-> aponta para a extensão do ficheiro de entrada
+	return (ext && strcmp(ext, ".conf") == 0); //Verificar se a extensão é .conf
+}
+
+int get_conf_files(char *dirpath, struct dirent ***fileList){
+  return scandir(dirpath, fileList, filter_conf, alphasort);
 }

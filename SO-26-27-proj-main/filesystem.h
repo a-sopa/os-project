@@ -2,6 +2,7 @@
 #define FILESYSTEM__H
 
 #include <stddef.h>
+#include <dirent.h>
 
 /**
  * Checks whether a path exists and is a directory.
@@ -34,5 +35,8 @@ int file_exists(const char *path);
  * @return 1 if the path could not be resolved or the buffer is too small.
  */
 int absolute_path(const char *path, char *buffer, size_t size);
+
+
+int get_conf_files(char *dirpath, struct dirent ***fileList);
 
 #endif // FILESYSTEM__H
