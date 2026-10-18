@@ -250,7 +250,10 @@ int spawn_all_vms(Reservation *res) {
 	for (size_t i = 0; i < res->num_vms; i++) {
 		VM *vm = res->vms[i];
 
-		// TODO: Implement fork code. Set VM PID and update VM state to running.
+		if (copy_directory(vm->type->input_folder, res->id, vm->id) != 0){
+			fprintf(stderr, "Erro ao copiar diretoria para VM: %s", vm->id);
+			return -1;
+		}
 
 		spawn_vm_child(vm);
 

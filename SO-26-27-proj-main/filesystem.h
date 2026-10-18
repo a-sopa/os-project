@@ -39,4 +39,6 @@ int absolute_path(const char *path, char *buffer, size_t size);
 
 int get_conf_files(char *dirpath, struct dirent ***fileList);
 
+int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id);
+
 #endif // FILESYSTEM__H

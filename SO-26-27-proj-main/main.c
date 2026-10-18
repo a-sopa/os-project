@@ -9,7 +9,7 @@
 #include "datacenter.h"
 #include "constants.h"
 
-//RUN CODE: ./cloudIST 4 16 256 8 ./config_files
+//RUN CODE: ./cloudIST 4 64 500 32 ./config_files
 
 
 int main(int argc, char **argv){

@@ -117,7 +117,7 @@ int datacenter_execute(DataCenter *dc, const char *reservation_id) {
     fprintf(stderr, "Data Center needs to be configured!\n");
     return 1;
   }
-
+  
   Reservation *res = find_pending_reservation(dc, reservation_id);
   if (!res) return 1;
 
