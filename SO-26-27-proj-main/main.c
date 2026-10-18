@@ -8,6 +8,9 @@
 #include "datacenter.h"
 #include "constants.h"
 
+//RUN CODE: ./cloudIST 4 16 256 8 ./config_files
+
+
 int main(int argc, char **argv){
 	DataCenter dc;
 	datacenter_init(&dc);
