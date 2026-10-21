@@ -1,6 +1,7 @@
 #define _XOPEN_SOURCE 700
 
 #include "filesystem.h"
+#include "constants.h"
 
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -57,48 +58,57 @@ int get_conf_files(char *dirpath, struct dirent ***fileList){
   	return scandir(dirpath, fileList, filter_conf, alphasort);
 }
 
+int writeAll(){
+
+}
+
+int readAll(char *filename){
+	int fd = open(filename, O_RDONLY);
+
+	if(fd < 0){
+		perror("open error");
+		return EXIT_FAILURE;
+	}
+
+	char buffer[MAX_BUFFER_SIZE + 1];
+
+	int done = 0;
+	while (done < MAX_BUFFER_SIZE){
+		int bytes_read = read(fd, buffer + done, MAX_BUFFER_SIZE - done);
+
+		if(bytes_read < 0){
+			perror("read error");
+			return EXIT_FAILURE;
+		}
+
+		if (bytes_read == 0)
+			break;
+
+		done += bytes_read;
+	}	
+
+	close(fd);
+	return EXIT_SUCCESS;
+}
+
+int copy_file(){
+
+}
+
+int copy_directory_recursive(const char *src_dir, char *vm_dir){
+
+}
+
 int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id){
-	pid_t pid;
-	int status;
-
-	//Processo de criação da diretoria
 	char vm_dir[PATH_MAX];
+
+	mkdir("/tmp/CloudIST", MKDIR_PERMISSION);
+
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/", reservation_id);
+	mkdir(vm_dir, MKDIR_PERMISSION);
+
 	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", reservation_id, vm_id);
+	mkdir(vm_dir, MKDIR_PERMISSION);
 
-	switch(pid = fork()){
-		case -1:
-		perror("fork mdkir error");
-		return -1;
-		
-		case 0: 
-		execlp("mkdir", "mkdir", "-p", vm_dir, (char*)NULL); //Chamada ao execl para criar a pasta
-		_exit(127);
-
-		default:
-		waitpid(pid, &status, 0);
-		if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
-			return -1; 
-		break; 
-	}
-
-	//Processo de Cópia da diretoria
-	char src_path[PATH_MAX];
-	snprintf(src_path, sizeof(src_path), "%s/.", src_dir);
-
-	switch (pid = fork()){
-		case -1:
-		perror("fork cp error");
-		return -1;
-		
-		case 0:
-		execlp("cp", "cp", "-r", src_path, vm_dir, (char*)NULL); //Executar a cópia recursiva
-		_exit(127);
-		
-		default:
-		waitpid(pid, &status, 0);
-		if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
-			return -1;
-		break;
-	}
-	return 0;
+	return copy_directory_recursive(src_dir, vm_dir);
 }
