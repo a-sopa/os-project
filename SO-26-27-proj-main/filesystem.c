@@ -58,27 +58,30 @@ int get_conf_files(char *dirpath, struct dirent ***fileList){
   	return scandir(dirpath, fileList, filter_conf, alphasort);
 }
 
-int writeAll(){
+int writeAll(int fd, const char *buffer, size_t num){
+	size_t done = 0;
 
+	while (done < num){
+		ssize_t bytes_written = write(fd, buffer + done, num - done);
+
+		if (bytes_written <= 0){
+			perror("write error");
+			return EXIT_FAILURE;
+		}
+
+		done += bytes_written;
+	}
+	return EXIT_SUCCESS;
 }
 
-int readAll(char *filename){
-	int fd = open(filename, O_RDONLY);
-
-	if(fd < 0){
-		perror("open error");
-		return EXIT_FAILURE;
-	}
-
-	char buffer[MAX_BUFFER_SIZE + 1];
-
-	int done = 0;
+ssize_t readAll(int fd, char *buffer){
+	size_t done = 0;
 	while (done < MAX_BUFFER_SIZE){
-		int bytes_read = read(fd, buffer + done, MAX_BUFFER_SIZE - done);
+		ssize_t bytes_read = read(fd, buffer + done, MAX_BUFFER_SIZE - done);
 
 		if(bytes_read < 0){
 			perror("read error");
-			return EXIT_FAILURE;
+			return -1;
 		}
 
 		if (bytes_read == 0)
@@ -86,13 +89,46 @@ int readAll(char *filename){
 
 		done += bytes_read;
 	}	
-
-	close(fd);
-	return EXIT_SUCCESS;
+	return done;
 }
 
-int copy_file(){
+int copy_file(char *src_file, char *dst_file){
+	int fd_src = open(src_file, O_RDONLY);
+	if(fd_src < 0){
+		perror("open sourcefile error");
+		return EXIT_FAILURE;
+	}
 
+	int fd_dst = open(dst_file, O_WRONLY | O_CREAT | O_TRUNC |);
+	if(fd_dst < 0){
+		perror("open destiny file error");
+		return EXIT_FAILURE;
+	}
+
+	char buffer[MAX_BUFFER_SIZE + 1];
+
+	while(1){
+		ssize_t bytes_read = readAll(fd_src, buffer); //Ler o ficheiro original
+
+		if (bytes_read < 0){ //Erro de leitura
+			close(fd_src);
+			close(fd_dst);
+			return EXIT_FAILURE;
+		}
+
+		if (bytes_read == 0){ //Fim da leitura
+			break;
+		}
+
+		if(writeAll(fd_dst, buffer, bytes_read) != EXIT_SUCCESS){ //Escrever no ficheiro de destino
+			close(fd_src);
+			close(fd_dst);
+			return EXIT_FAILURE;
+		}
+	}
+	close(fd_src);
+	close(fd_dst);
+	return EXIT_SUCCESS;
 }
 
 int copy_directory_recursive(const char *src_dir, char *vm_dir){

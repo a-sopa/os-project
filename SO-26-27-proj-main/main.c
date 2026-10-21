@@ -10,6 +10,7 @@
 #include "constants.h"
 
 //RUN CODE: ./cloudIST 4 64 500 32 ./config_files
+// -> Redirecionar o stdout para dev/null para nao aparecer prints no terminal
 
 
 int main(int argc, char **argv){
