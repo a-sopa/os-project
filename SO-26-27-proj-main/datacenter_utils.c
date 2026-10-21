@@ -16,6 +16,8 @@ VMType *VMType_exists(DataCenter *dc, const char* type_id){
 	return NULL;
 }
 
+struct rlimit lim;
+
 /**
  * Checks if a reservation with the given id already exists in the Data Center.
  * 
@@ -238,11 +240,28 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	dc->num_reservations--;
 }
 
-void spawn_vm_child(VM *vm) {
-	(void)vm; // To avoid warning.
+void spawn_vm_child(const VM *vm, const char *res_id) {
+	char vm_dir[PATH_MAX];
 
-	// TODO: Limit RAM, DISK and use exec with cpulimit.
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", res_id, vm->id); //Obter o path completo
 
+	//Mudar diretoria
+	if (chdir(vm_dir)!=0){
+		perror("chdir error");
+		_exit(EXIT_FAILURE);
+	}
+
+	//Configurar os limites de RAM
+	lim.rlim_cur = 512UL << 20; //512MB de soft limit de RAM
+	lim.rlim_max = 512UL << 20; //512MB de hard limit de RAM
+	setrlimit(RLIMIT_AS, &lim);
+
+	//Configurar os limites por Ficheiro
+	lim.rlim_cur = 100UL << 10; //100Kb de soft limit
+	lim.rlim_max = 100UL << 10;	//100Kb de max limit
+	setrlimit(RLIMIT_FSIZE, &lim);
+
+	
 	fprintf(stderr, "VM execution not implemented in base version.\n");
 }
 
@@ -251,12 +270,11 @@ int spawn_all_vms(Reservation *res) {
 		VM *vm = res->vms[i];
 
 		if (copy_directory(vm->type->input_folder, res->id, vm->id) != 0){
-			fprintf(stderr, "Erro ao copiar diretoria para VM: %s", vm->id);
+			fprintf(stderr, "Erro ao copiar diretoria para VM: %s\n", vm->id);
 			return -1;
 		}
 
-		spawn_vm_child(vm);
-
+		spawn_vm_child(vm, res->id);
 	}
 
 	return 0;
