@@ -242,7 +242,7 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 }
 
 void spawn_vm_child(const VM *vm, const char *res_id) {
-	char vm_dir[PATH_MAX];
+	char vm_dir[MAX_PATH_SIZE];
 
 	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", res_id, vm->id); //Obter o path completo
 

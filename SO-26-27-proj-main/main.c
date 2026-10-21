@@ -9,7 +9,7 @@
 #include "datacenter.h"
 #include "constants.h"
 
-//RUN CODE: ./cloudIST 4 64 500 32 ./config_files
+//RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files
 // -> Redirecionar o stdout para dev/null para nao aparecer prints no terminal
 
 

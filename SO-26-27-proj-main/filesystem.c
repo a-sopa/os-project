@@ -69,7 +69,7 @@ int writeAll(int fd, const char *buffer, size_t num){
 			return EXIT_FAILURE;
 		}
 
-		done += bytes_written;
+		done += (size_t)bytes_written;
 	}
 	return EXIT_SUCCESS;
 }
@@ -87,9 +87,9 @@ ssize_t readAll(int fd, char *buffer){
 		if (bytes_read == 0)
 			break;
 
-		done += bytes_read;
+		done += (size_t)bytes_read;
 	}	
-	return done;
+	return (ssize_t)done;
 }
 
 int copy_file(char *src_file, char *dst_file){
@@ -120,7 +120,7 @@ int copy_file(char *src_file, char *dst_file){
 			break;
 		}
 
-		if(writeAll(fd_dst, buffer, bytes_read) != EXIT_SUCCESS){ //Escrever no ficheiro de destino
+		if(writeAll(fd_dst, buffer, (size_t)bytes_read) != EXIT_SUCCESS){ //Escrever no ficheiro de destino
 			close(fd_src);
 			close(fd_dst);
 			return EXIT_FAILURE;
