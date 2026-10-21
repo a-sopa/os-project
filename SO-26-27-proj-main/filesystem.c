@@ -131,8 +131,25 @@ int copy_file(char *src_file, char *dst_file){
 	return EXIT_SUCCESS;
 }
 
-int copy_directory_recursive(const char *src_dir, char *vm_dir){
+int copy_directory_recursive(const char *src_dir, char *dst_dir){
+	mkdir(dst_dir, MKDIR_PERMISSION);
 
+	opendir(src_dir);
+
+	struct dirent *entry;
+	while(entry = readdir(src_dir) != NULL){
+		if(!strcmp(entry->d_name, '.') || !strcmp(entry->d_name, "..")){
+			continue;
+		}
+
+		char src_path[PATH_MAX];
+		char dst_path[PATH_MAX];
+
+		snprintf(src_path, sizeof(src_path), "%s/%s", src_dir, entry->d_name);
+		snprintf(dst_path, sizeof(dst_path), "%s/%s", dst_path, entry->d_name);
+
+		
+	}
 }
 
 int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id){
