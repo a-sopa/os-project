@@ -131,14 +131,18 @@ int copy_file(char *src_file, char *dst_file){
 	return EXIT_SUCCESS;
 }
 
-int copy_directory_recursive(const char *src_dir, char *dst_dir){
+int copy_directory_recursive(const char *src_dir, const char *dst_dir){
 	mkdir(dst_dir, MKDIR_PERMISSION);
 
-	opendir(src_dir);
+	DIR *dir = opendir(src_dir);
+	if (!dir){
+		perror("opendir() error");
+		return EXIT_FAILURE;
+	}
 
 	struct dirent *entry;
-	while(entry = readdir(src_dir) != NULL){
-		if(!strcmp(entry->d_name, '.') || !strcmp(entry->d_name, "..")){
+	while((entry = readdir(dir)) != NULL){
+		if(!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")){
 			continue;
 		}
 
@@ -146,10 +150,23 @@ int copy_directory_recursive(const char *src_dir, char *dst_dir){
 		char dst_path[PATH_MAX];
 
 		snprintf(src_path, sizeof(src_path), "%s/%s", src_dir, entry->d_name);
-		snprintf(dst_path, sizeof(dst_path), "%s/%s", dst_path, entry->d_name);
+		snprintf(dst_path, sizeof(dst_path), "%s/%s", dst_dir, entry->d_name);
 
-		
+		if (path_exists(src_path)){ //Caso seja uma diretoria
+			if(copy_directory_recursive(src_path, dst_path) != EXIT_SUCCESS){
+				closedir(dir);
+				return EXIT_FAILURE;
+			}
+		}
+		else if (file_exists(src_path)){ //Caso seja um ficheiro
+			if(copy_file(src_path, dst_path) != EXIT_SUCCESS){
+				closedir(dir);
+				return EXIT_FAILURE;
+			}
+		}
 	}
+	closedir(dir);
+	return EXIT_SUCCESS;
 }
 
 int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id){
