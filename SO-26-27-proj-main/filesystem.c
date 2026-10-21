@@ -99,7 +99,7 @@ int copy_file(char *src_file, char *dst_file){
 		return EXIT_FAILURE;
 	}
 
-	int fd_dst = open(dst_file, O_WRONLY | O_CREAT | O_TRUNC |);
+	int fd_dst = open(dst_file, O_WRONLY | O_CREAT | O_TRUNC);
 	if(fd_dst < 0){
 		perror("open destiny file error");
 		return EXIT_FAILURE;
