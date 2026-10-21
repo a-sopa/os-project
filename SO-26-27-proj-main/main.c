@@ -17,8 +17,8 @@ int main(int argc, char **argv){
 	DataCenter dc;
 	datacenter_init(&dc);
 
-	if (argc != 6) {
-    fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <input_dir>\n", argv[0]);
+	if (argc != 7) {
+    fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir>\n", argv[0]);
     return 1;
   }
 
@@ -26,12 +26,14 @@ int main(int argc, char **argv){
 	size_t ram;
 	size_t disk;
 	double cpu;
+	size_t num_cores;
 	
-	if (parse_size_t_arg(argv[1], &servers) != 0 ||
+	if (parse_size_t_arg(argv[1], &servers) != 0 || 
 			parse_size_t_arg(argv[2], &ram) != 0 ||
 			parse_size_t_arg(argv[3], &disk) != 0 ||
 			parse_double_arg(argv[4], &cpu) != 0 ||
-			path_exists(argv[5]) == 0) {
+			parse_size_t_arg(argv[5], &num_cores) != 0 ||
+			path_exists(argv[6]) == 0) {
 		fprintf(stderr, "Invalid command line arguments.\n");
 		return 1;
 	}
@@ -68,10 +70,10 @@ int main(int argc, char **argv){
 
 	for (int i = 0; i < num_files; i++){
 		char filepath[MAX_PATH_SIZE];
-
+		
 		//Create the full path for the file
 		snprintf(filepath, sizeof(filepath), "%s/%s", argv[5], fileList[i]->d_name);
-
+		
 		int fd = open(filepath, O_RDONLY); //Open the file
 
 		if (fd < 0){

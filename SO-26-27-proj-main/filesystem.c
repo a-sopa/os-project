@@ -173,7 +173,7 @@ int copy_directory(const char *src_dir, const char *reservation_id, const char *
 	char vm_dir[PATH_MAX];
 
 	mkdir("/tmp/CloudIST", MKDIR_PERMISSION);
-
+	
 	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/", reservation_id);
 	mkdir(vm_dir, MKDIR_PERMISSION);
 
