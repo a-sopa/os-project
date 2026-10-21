@@ -50,11 +50,11 @@ int absolute_path(const char *path, char *buffer, size_t size){
 }
 
 static int filter_conf(const struct dirent *entry){
-	char *ext = strrchr(entry->d_name, '.'); // ext-> aponta para a extensão do ficheiro de entrada
+	const char *ext = strrchr(entry->d_name, '.'); // ext-> aponta para a extensão do ficheiro de entrada
 	return (ext && strcmp(ext, ".conf") == 0); //Verificar se a extensão é .conf
 }
 
-int get_conf_files(char *dirpath, struct dirent ***fileList){
+int get_conf_files(const char *dirpath, struct dirent ***fileList){
   	return scandir(dirpath, fileList, filter_conf, alphasort);
 }
 

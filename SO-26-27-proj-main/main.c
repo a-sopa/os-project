@@ -50,7 +50,7 @@ int main(int argc, char **argv){
 	}
 
 	struct dirent **fileList; //Ponteiro para array de ponteiros
-	int num_files = get_conf_files(argv[5], &fileList); //Ler a diretoria
+	int num_files = get_conf_files(argv[6], &fileList); //Ler a diretoria
 
 	if (num_files < 0){
 		perror("Erro ao ler a diretoria");
@@ -72,7 +72,7 @@ int main(int argc, char **argv){
 		char filepath[MAX_PATH_SIZE];
 		
 		//Create the full path for the file
-		snprintf(filepath, sizeof(filepath), "%s/%s", argv[5], fileList[i]->d_name);
+		snprintf(filepath, sizeof(filepath), "%s/%s", argv[6], fileList[i]->d_name);
 		
 		int fd = open(filepath, O_RDONLY); //Open the file
 
