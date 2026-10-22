@@ -271,7 +271,7 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 		perror("setrlimit error");
 		_exit(EXIT_FAILURE);
 	}
-	
+
 	//Configurar os limites de CPU
 	char cpu_str[16];
 	snprintf(cpu_str, sizeof(cpu_str), "%d", cpu_limit);
@@ -282,16 +282,20 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	_exit(127);
 	}
 
-int spawn_all_vms(Reservation *res) {
+int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores) {
 	for (size_t i = 0; i < res->num_vms; i++) {
 		VM *vm = res->vms[i];
 
+		//Copiar os ficheiros de entrada para a diretoria de destino
 		if (copy_directory(vm->type->input_folder, res->id, vm->id) != 0){
 			fprintf(stderr, "Erro ao copiar diretoria para VM: %s\n", vm->id);
 			return -1;
 		}
 
-		spawn_vm_child(vm, res->id, 6767);
+		//Calcular o limite de CPU para a VM
+		int cpu_limit = calculate_cpulimit(vm->type->required.cpu, local_cores, dc->servers->available.cpu, dc->num_servers);
+		
+		spawn_vm_child(vm, res->id, cpu_limit);
 	}
 
 	return 0;
