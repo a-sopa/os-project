@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <math.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
 
@@ -240,7 +241,17 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 }
 
 static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_per_server, size_t num_servers){
+	double limit = 100 * vm_vcpu * (double)local_cores / (cpus_per_server * (double)num_servers);
 
+	int result = (int)round(limit);
+
+	//Caso o valor arredondado de cpu limit seja < 1 arredonda
+	//Se não for necessário basta apagar esse if, mas o cpulimit por default só aceita de [1;600]
+
+	if(result < 1)
+		result = 1;
+
+	return result;
 }
 
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
