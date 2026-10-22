@@ -17,8 +17,6 @@ VMType *VMType_exists(DataCenter *dc, const char* type_id){
 	return NULL;
 }
 
-struct rlimit lim;
-
 /**
  * Checks if a reservation with the given id already exists in the Data Center.
  * 
@@ -241,7 +239,11 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	dc->num_reservations--;
 }
 
-void spawn_vm_child(const VM *vm, const char *res_id) {
+static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_per_server, size_t num_servers){
+
+}
+
+void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
 	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", res_id, vm->id); //Obter o path completo
@@ -252,19 +254,33 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		_exit(EXIT_FAILURE);
 	}
 
+	struct rlimit lim;
+
 	//Configurar os limites de RAM
 	lim.rlim_cur = 512UL << 20; //512MB de soft limit de RAM
 	lim.rlim_max = 512UL << 20; //512MB de hard limit de RAM
-	setrlimit(RLIMIT_AS, &lim);
+	if (setrlimit(RLIMIT_AS, &lim) != 0){
+		perror("setrlimit error");
+		_exit(EXIT_FAILURE);
+	}
 
 	//Configurar os limites por Ficheiro
 	lim.rlim_cur = 100UL << 10; //100Kb de soft limit
 	lim.rlim_max = 100UL << 10;	//100Kb de max limit
-	setrlimit(RLIMIT_FSIZE, &lim);
-
+	if (setrlimit(RLIMIT_FSIZE, &lim) != 0){
+		perror("setrlimit error");
+		_exit(EXIT_FAILURE);
+	}
 	
-	fprintf(stderr, "VM execution not implemented in base version.\n");
-}
+	//Configurar os limites de CPU
+	char cpu_str[16];
+	snprintf(cpu_str, sizeof(cpu_str), "%d", cpu_limit);
+
+	execlp("cpulimit", "cpulimit", "-q", "-f", "-l", cpu_str, "-f", "--", vm->type->exec_path, (char*)NULL);
+
+	perror("execlp error");
+	_exit(127);
+	}
 
 int spawn_all_vms(Reservation *res) {
 	for (size_t i = 0; i < res->num_vms; i++) {
@@ -275,7 +291,7 @@ int spawn_all_vms(Reservation *res) {
 			return -1;
 		}
 
-		spawn_vm_child(vm, res->id);
+		spawn_vm_child(vm, res->id, 6767);
 	}
 
 	return 0;

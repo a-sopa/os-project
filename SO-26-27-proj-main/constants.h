@@ -10,4 +10,5 @@
 #define MAX_RESERVATION_VMS    128
 
 #define MKDIR_PERMISSION       0755
+#define OPEN_PERMISSION        0664
 #define MAX_BUFFER_SIZE        1024
