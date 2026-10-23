@@ -78,7 +78,7 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation);
  *
  * @param vm Pointer to the VM being spawned.
  */
-void spawn_vm_child(const VM *vm, const char *res_id);
+void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit);
 
 /**
  * Forks one child per VM in the reservation, calling spawn_vm_child()
@@ -89,7 +89,7 @@ void spawn_vm_child(const VM *vm, const char *res_id);
  * @return 0 on success.
  * @return 1 if any fork() call fails.
  */
-int spawn_all_vms(Reservation *res);
+int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores);
 
 /**
  * Blocks until every VM's process has exited, updating each VM's state
