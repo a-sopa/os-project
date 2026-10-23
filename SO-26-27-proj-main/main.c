@@ -48,6 +48,7 @@ int main(int argc, char **argv){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		return 1;
 	}
+	dc.local_cores = num_cores;
 
 	struct dirent **fileList; //Ponteiro para array de ponteiros
 	int num_files = get_conf_files(argv[6], &fileList); //Ler a diretoria

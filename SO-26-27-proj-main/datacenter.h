@@ -76,6 +76,12 @@ typedef struct DataCenter {
     size_t num_reservations;
 
 	int configured;		      // Wheter the datacenter is configured or not.
+    size_t local_cores;
+
+    size_t active_vms;          //Contador de VMs ativas
+    pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
+    pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs
+
 } DataCenter;
 
 /**

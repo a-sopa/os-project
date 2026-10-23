@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <math.h>
+#include <pthread.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
 
@@ -331,6 +332,60 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 
 	return 0;
 }
+
+
+void *vm_cleaner_thread(void *arg){
+	DataCenter *dc = (DataCenter*)arg;
+
+	while(1){
+		pthread_mutex_lock(&dc->mutex);
+
+		while (dc->active_vms == 0) //Esperar caso não hajam VMs ativas
+			pthread_cond_wait(&dc->cond, &dc->mutex);
+
+		pthread_mutex_unlock(&dc->mutex);
+
+		int status;
+		pid_t pid = wait(&status);
+
+		if (pid > 0){ //Caso uma VM tenha terminado
+			pthread_mutex_lock(&dc->mutex);
+
+			dc->active_vms--;
+			int vm_found = 0;
+
+			//Procurar a VM correspondente ao pid
+			for (int i = 0; i < dc->num_reservations && !vm_found; i++){
+				Reservation *res = &dc->reservations[i];
+
+				if (res->state == RES_STATE_FINISHED) //Caso a reserva já tenha sido terminada
+					continue;
+
+				for (int j = 0; j < res->num_vms; j++){
+					VM *vm = res->vms[j];
+
+					if (vm != NULL && vm->pid == pid){
+						//A VM foi encontrada
+						Server *s = vm->server;
+
+						//Devolver os recursos ao server
+						s->available.ram += vm->type->required.ram;
+						s->available.disk += vm->type->required.disk;
+
+						vm->state = VM_STATE_TERMINATED; //Encerrar a VM
+						vm_found = 1;
+
+						
+					}
+				}
+			}
+
+			pthread_mutex_unlock(&dc->mutex);
+		}
+	}
+
+}
+
 
 void wait_for_all_vms(Reservation *res) {
 	for (size_t i = 0; i < res->num_vms; i++) {
