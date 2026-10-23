@@ -255,12 +255,6 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 	return result;
 }
 
-/*
-Há mais algumas coisas que quero alterar aqui mas não sei se posso estragar alguma 
-cena, tenho tudo anotado e prefiro falar contigo porque tem haver com certas coisas
-que tu alteraste e assim ficamos mais orientados, quando fores trabalhar no projeto
-chama para a call para falarmos disto
-*/
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
@@ -328,6 +322,11 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 		//Pai guarda o pid e marca a VM como em execução
 		vm->pid = pid;
 		vm->state = VM_STATE_RUNNING;
+
+		//Incrementa a quantidade de VMs ativas
+		dc->active_vms++; 
+		//Acordar a thread de limpeza
+		pthread_cond_signal(&dc->cond);
 	}
 
 	return 0;

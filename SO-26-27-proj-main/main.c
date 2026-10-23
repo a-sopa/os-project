@@ -4,10 +4,12 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <string.h>
+#include <pthread.h>
 
 #include "parser.h"
 #include "datacenter.h"
 #include "constants.h"
+#include "datacenter_utils.h"
 
 //RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files
 // -> Redirecionar o stdout para dev/null para nao aparecer prints no terminal
@@ -16,6 +18,7 @@
 int main(int argc, char **argv){
 	DataCenter dc;
 	datacenter_init(&dc);
+	pthread_t cleaner;
 
 	if (argc != 7) {
     fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir>\n", argv[0]);
@@ -49,6 +52,12 @@ int main(int argc, char **argv){
 		return 1;
 	}
 	dc.local_cores = num_cores;
+
+	//Cria a thread de limpeza das VMs
+	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){
+		fprintf(stderr, "Failed to create cleaner thread.\n");
+		return 1;
+	}
 
 	struct dirent **fileList; //Ponteiro para array de ponteiros
 	int num_files = get_conf_files(argv[6], &fileList); //Ler a diretoria

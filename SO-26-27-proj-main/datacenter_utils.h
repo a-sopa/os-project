@@ -84,12 +84,26 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit);
  * Forks one child per VM in the reservation, calling spawn_vm_child()
  * in each child and recording the pid/state in the parent.
  *
+ * @param dc Pointer to the Data Center.
  * @param res Pointer to the Reservation whose VMs should be spawned.
+ * @param local_cores Number of local cores selected for the CloudIST.
+ * @param cpus_per_server Number of CPUs of each physical server.
  *
  * @return 0 on success.
- * @return 1 if any fork() call fails.
+ * @return -1 if copying a VM directory or any fork() call fails.
  */
-int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores);
+int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double cpus_per_server);
+
+/**
+ * Runs in a separate thread: waits for VM processes to terminate and destroys
+ * each finished VM, returning its resources to the hosting server and removing
+ * the reservation once all of its VMs have finished.
+ *
+ * @param arg Pointer to the Data Center.
+ *
+ * @return NULL.
+ */
+void *vm_cleaner_thread(void *arg);
 
 /**
  * Blocks until every VM's process has exited, updating each VM's state

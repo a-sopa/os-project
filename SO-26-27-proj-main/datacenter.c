@@ -5,6 +5,7 @@
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 void datacenter_init(DataCenter *dc) {
   dc->servers = NULL;
@@ -15,6 +16,12 @@ void datacenter_init(DataCenter *dc) {
   dc->num_reservations = 0;
 
   dc->configured = 0;
+
+  dc->active_vms = 0;
+
+  pthread_mutex_init(&dc->mutex, NULL);
+
+  pthread_cond_init(&dc->cond, NULL);
 }
 
 void datacenter_destroy(DataCenter *dc) {
