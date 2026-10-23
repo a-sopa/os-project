@@ -254,6 +254,12 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 	return result;
 }
 
+/*
+Há mais algumas coisas que quero alterar aqui mas não sei se posso estragar alguma 
+cena, tenho tudo anotado e prefiro falar contigo porque tem haver com certas coisas
+que tu alteraste e assim ficamos mais orientados, quando fores trabalhar no projeto
+chama para a call para falarmos disto
+*/
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
@@ -268,16 +274,16 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	struct rlimit lim;
 
 	//Configurar os limites de RAM
-	lim.rlim_cur = 512UL << 20; //512MB de soft limit de RAM
-	lim.rlim_max = 512UL << 20; //512MB de hard limit de RAM
+	lim.rlim_cur = (rlim_t)vm->type->required.ram << 30;
+	lim.rlim_max = (rlim_t)vm->type->required.ram << 30;
 	if (setrlimit(RLIMIT_AS, &lim) != 0){
 		perror("setrlimit error");
 		_exit(EXIT_FAILURE);
 	}
 
 	//Configurar os limites por Ficheiro
-	lim.rlim_cur = 100UL << 10; //100Kb de soft limit
-	lim.rlim_max = 100UL << 10;	//100Kb de max limit
+	lim.rlim_cur = (rlim_t)vm->type->required.disk << 30;
+	lim.rlim_max = (rlim_t)vm->type->required.disk << 30;
 	if (setrlimit(RLIMIT_FSIZE, &lim) != 0){
 		perror("setrlimit error");
 		_exit(EXIT_FAILURE);
@@ -287,7 +293,7 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char cpu_str[16];
 	snprintf(cpu_str, sizeof(cpu_str), "%d", cpu_limit);
 
-	execlp("cpulimit", "cpulimit", "-q", "-f", "-l", cpu_str, "-f", "--", vm->type->exec_path, (char*)NULL);
+	execlp("cpulimit", "cpulimit", "-q", "-f", "-l", cpu_str, "--", vm->type->exec_path, (char*)NULL);
 
 	perror("execlp error");
 	_exit(127);
@@ -306,7 +312,21 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores) {
 		//Calcular o limite de CPU para a VM
 		int cpu_limit = calculate_cpulimit(vm->type->required.cpu, local_cores, dc->servers->available.cpu, dc->num_servers);
 		
-		spawn_vm_child(vm, res->id, cpu_limit);
+		pid_t pid = fork();
+
+		if(pid < 0) {
+			perror("fork error");
+			return -1;
+		}
+
+		//Filho transforma-se em VM
+		if(pid == 0) {
+			spawn_vm_child(vm, res->id, cpu_limit);	
+		}
+
+		//Pai guarda o pid e marca a VM como em execução
+		vm->pid = pid;
+		vm->state = VM_STATE_RUNNING;
 	}
 
 	return 0;
