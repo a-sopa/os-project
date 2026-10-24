@@ -75,9 +75,10 @@ typedef struct DataCenter {
 	Reservation reservations[MAX_RESERVATIONS];
     size_t num_reservations;
 
-	int configured;		      // Wheter the datacenter is configured or not.
-    size_t local_cores;
-
+	int configured;		        // Wheter the datacenter is configured or not.
+    size_t local_cores;         // Numero de cores da máquina local
+    size_t max_threads;         // Numero máximo de threads 
+    
     size_t active_vms;          //Contador de VMs ativas
     pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
     pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs

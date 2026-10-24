@@ -11,7 +11,7 @@
 #include "constants.h"
 #include "datacenter_utils.h"
 
-//RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files
+//RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files 4
 // -> Redirecionar o stdout para dev/null para nao aparecer prints no terminal
 
 
@@ -20,8 +20,8 @@ int main(int argc, char **argv){
 	datacenter_init(&dc);
 	pthread_t cleaner;
 
-	if (argc != 7) {
-    fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir>\n", argv[0]);
+	if (argc != 8) {
+    fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir> <max_threads>\n", argv[0]);
     return 1;
   }
 
@@ -30,13 +30,15 @@ int main(int argc, char **argv){
 	size_t disk;
 	double cpu;
 	size_t num_cores;
+	size_t max_threads;
 	
 	if (parse_size_t_arg(argv[1], &servers) != 0 || 
 			parse_size_t_arg(argv[2], &ram) != 0 ||
 			parse_size_t_arg(argv[3], &disk) != 0 ||
 			parse_double_arg(argv[4], &cpu) != 0 ||
 			parse_size_t_arg(argv[5], &num_cores) != 0 ||
-			path_exists(argv[6]) == 0) {
+			path_exists(argv[6]) == 0 ||
+			parse_size_t_arg(argv[7], &max_threads) != 0) {
 		fprintf(stderr, "Invalid command line arguments.\n");
 		return 1;
 	}
