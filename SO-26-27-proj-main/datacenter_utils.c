@@ -363,8 +363,15 @@ void *vm_cleaner_thread(void *arg){
 	while(1){
 		pthread_mutex_lock(&dc->mutex);
 
-		while (dc->active_vms == 0) //Esperar caso não hajam VMs ativas
+		//Esperar caso não hajam VMs ativas (ou até ser pedido para terminar)
+		while (dc->active_vms == 0 && !dc->shutting_down)
 			pthread_cond_wait(&dc->cond, &dc->mutex);
+
+		//Sem VMs ativas e o programa a terminar: sair da thread
+		if (dc->active_vms == 0 && dc->shutting_down){
+			pthread_mutex_unlock(&dc->mutex);
+			break;
+		}
 
 		pthread_mutex_unlock(&dc->mutex);
 
@@ -374,12 +381,18 @@ void *vm_cleaner_thread(void *arg){
 		if (pid > 0){ //Caso uma VM tenha terminado
 			pthread_mutex_lock(&dc->mutex);
 
-			if (destroy_vm_by_pid(dc, pid))
+			if (destroy_vm_by_pid(dc, pid)){
 				dc->active_vms--;
+
+				//Avisar o main quando a ultima VM ativa termina
+				if (dc->active_vms == 0)
+					pthread_cond_signal(&dc->all_done);
+			}
 
 			pthread_mutex_unlock(&dc->mutex);
 		}
 	}
+	return NULL;
 }
 
 

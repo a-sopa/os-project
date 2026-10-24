@@ -108,6 +108,17 @@ int main(int argc, char **argv){
 		pthread_join(workers[i], NULL);
 	}
 
+	//Esperar que todas as VMs terminem e parar a thread de limpeza
+	pthread_mutex_lock(&dc.mutex);
+	while (dc.active_vms > 0)
+		pthread_cond_wait(&dc.all_done, &dc.mutex);
+
+	dc.shutting_down = 1;
+	pthread_cond_signal(&dc.cond);
+	pthread_mutex_unlock(&dc.mutex);
+
+	pthread_join(cleaner, NULL);
+
 	//Libertar memória
 	free(workers);
 	free_list(fileList, num_files);

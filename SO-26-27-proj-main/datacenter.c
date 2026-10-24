@@ -22,6 +22,10 @@ void datacenter_init(DataCenter *dc) {
   pthread_mutex_init(&dc->mutex, NULL);
 
   pthread_cond_init(&dc->cond, NULL);
+
+  pthread_cond_init(&dc->all_done, NULL);
+
+  dc->shutting_down = 0;
 }
 
 void datacenter_destroy(DataCenter *dc) {
@@ -31,6 +35,10 @@ void datacenter_destroy(DataCenter *dc) {
     }
   }
   free(dc->servers);
+
+  pthread_mutex_destroy(&dc->mutex);
+  pthread_cond_destroy(&dc->cond);
+  pthread_cond_destroy(&dc->all_done);
 }
 
 int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_threads, const char *config_dir){

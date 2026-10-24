@@ -89,6 +89,9 @@ typedef struct DataCenter {
     size_t num_conf_files;   //Numero de ficheiros conf obtidos
     size_t next_conf_index;  //Indice do proximo ficheiro conf (para as threads)
 
+    pthread_cond_t all_done;    //Sinaliza quando a ultima VM ativa termina
+    int shutting_down;          //Pede a thread de limpeza para terminar
+
 } DataCenter;
 
 /**
