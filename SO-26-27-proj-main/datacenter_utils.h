@@ -106,14 +106,6 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 void *vm_cleaner_thread(void *arg);
 
 /**
- * Blocks until every VM's process has exited, updating each VM's state
- * to VM_STATE_TERMINATED as its pid is reaped.
- *
- * @param res Pointer to the Reservation whose VMs should be waited on.
- */
-void wait_for_all_vms(Reservation *res);
-
-/**
  * Converts a VM state to a human-readable string. Used by datacenter_list().
  *
  * @param state The VMState to convert.

@@ -385,15 +385,6 @@ void *vm_cleaner_thread(void *arg){
 
 }
 
-
-void wait_for_all_vms(Reservation *res) {
-	for (size_t i = 0; i < res->num_vms; i++) {
-		// TODO: IMPLEMENT WAITING FOR VM
-
-		res->vms[i]->state = VM_STATE_TERMINATED;
-	}
-}
-
 const char *vm_state_to_string(VMState state) {
     switch (state) {
         case VM_STATE_RESERVED:   return "RESERVED";
