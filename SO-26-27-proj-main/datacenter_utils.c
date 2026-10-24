@@ -196,29 +196,32 @@ Reservation *find_pending_reservation(DataCenter *dc, const char *reservation_id
 	return res;
 }
 
+void vm_destroy(VM *vm) {
+	Server *server = vm->server;
+	
+	// Return the VM resources back to the hosting server.
+	resources_add(&server->available, vm->type->required);
+
+	// Remove the VM from the server's hosted VM list.
+	for (size_t j = 0; j < server->num_hosted_vms; j++) {
+		if (server->hosted_vms[j] == vm) {
+			// Shift the remaining VMs one position to the left.
+			memmove(&server->hosted_vms[j],
+					&server->hosted_vms[j + 1],
+					(server->num_hosted_vms - j - 1) * sizeof(VM *));
+
+			server->num_hosted_vms--;
+			break;
+		}
+	}
+
+	free(vm);
+}
+
 void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	// Free every VM belonging to the reservation.
 	for (size_t i = 0; i < reservation->num_vms; i++) {
-		VM *vm = reservation->vms[i];
-		Server *server = vm->server;
-
-		// Return the VM resources back to the hosting server.
-		resources_add(&server->available, vm->type->required);
-
-		// Remove the VM from the server's hosted VM list.
-		for (size_t j = 0; j < server->num_hosted_vms; j++) {
-			if (server->hosted_vms[j] == vm) {
-				// Shift the remaining VMs one position to the left.
-				memmove(&server->hosted_vms[j],
-								&server->hosted_vms[j + 1],
-								(server->num_hosted_vms - j - 1) * sizeof(VM *));
-
-				server->num_hosted_vms--;
-				break;
-			}
-		}
-
-		free(vm);
+		vm_destroy(reservation->vms[i]);
 		reservation->vms[i] = NULL;
 	}
 
@@ -249,8 +252,6 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 	int result = (int)round(limit);
 
 	//Caso o valor arredondado de cpu limit seja < 1 arredonda
-	//Se não for necessário basta apagar esse if, mas o cpulimit por default só aceita de [1;600]
-
 	if(result < 1)
 		result = 1;
 
@@ -334,6 +335,27 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 	return 0;
 }
 
+static int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
+	for (size_t i = 0; i < dc->num_reservations; i++){
+		Reservation *res = &dc->reservations[i];
+
+		for (size_t j = 0; j < res->num_vms; j++){
+			if (res->vms[j]->state != VM_STATE_RUNNING || res->vms[j]->pid != pid)
+				continue;
+
+			
+			vm_destroy(res->vms[j]);
+			res->vms[j] = res->vms[--res->num_vms];
+
+			//Se for a última VM apaga a reserva
+			if (res->num_vms == 0)
+				reservation_destroy(dc, res);
+
+			return 1;
+		}
+	}
+	return 0;
+}
 
 void *vm_cleaner_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
@@ -352,50 +374,8 @@ void *vm_cleaner_thread(void *arg){
 		if (pid > 0){ //Caso uma VM tenha terminado
 			pthread_mutex_lock(&dc->mutex);
 
-			dc->active_vms--;
-			int vm_found = 0;
-
-			//Procurar a VM correspondente ao pid
-			for (size_t i = 0; i < dc->num_reservations && !vm_found; i++){
-				Reservation *res = &dc->reservations[i];
-
-				if (res->state == RES_STATE_FINISHED) //Caso a reserva já tenha sido terminada
-					continue;
-
-				for (size_t j = 0; j < res->num_vms; j++){
-					VM *vm = res->vms[j];
-
-					if (vm != NULL && vm->pid == pid){
-						//A VM foi encontrada
-						Server *s = vm->server;
-
-						//Devolver os recursos ao server
-						resources_add(&s->available, vm->type->required);
-
-						vm->state = VM_STATE_TERMINATED; //Encerrar a VM
-						vm_found = 1;
-						
-						/*------------------------
-						TESTE DO CLEANER_THREAD
-						int all_finished = 1;
-						for (size_t x = 0; x < res->num_vms; x++){
-							if (res->vms[x]->state != VM_STATE_TERMINATED){
-								all_finished = 0;
-								break;
-							}
-						}
-
-						if (all_finished){
-							fprintf(stderr, "[CLEANER] Todas as VMs da reserva %s foram terminadas\n", res->id);
-							res->state = RES_STATE_FINISHED;
-						}
-						-------------------------*/
-
-						break;
-					}
-				}
-				
-			}
+			if (destroy_vm_by_pid(dc, pid))
+				dc->active_vms--;
 
 			pthread_mutex_unlock(&dc->mutex);
 		}

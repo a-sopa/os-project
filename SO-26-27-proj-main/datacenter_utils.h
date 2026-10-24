@@ -61,6 +61,14 @@ int reservation_commit(DataCenter *dc, Reservation *reservation);
 Reservation *find_pending_reservation(DataCenter *dc, const char *reservation_id);
 
 /**
+ * Destroys a single VM: returns its resources to the hosting server,
+ * removes it from the server's hosted VM list and frees it.
+ *
+ * @param vm Pointer to the VM to destroy.
+ */
+void vm_destroy(VM *vm);
+
+/**
  * Frees every VM allocated to the reservation, returns their resources to the
  * corresponding hosting servers, removes them from each server's hosted VM
  * list, and finally removes the reservation from the Data Center reservation
@@ -93,6 +101,19 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit);
  * @return -1 if copying a VM directory or any fork() call fails.
  */
 int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double cpus_per_server);
+
+/**
+ * Finds the VM whose process has the given pid and destroys it, returning
+ * its resources to the hosting server and removing the reservation once
+ * all of its VMs have finished. Must be called with the Data Center mutex locked.
+ *
+ * @param dc Pointer to the Data Center.
+ * @param pid PID of the VM process that terminated.
+ *
+ * @return 1 if the VM was found and destroyed.
+ * @return 0 if no running VM has the given pid.
+ */
+static int destroy_vm_by_pid(DataCenter *dc, pid_t pid);
 
 /**
  * Runs in a separate thread: waits for VM processes to terminate and destroys
