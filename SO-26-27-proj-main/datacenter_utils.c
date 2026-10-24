@@ -376,7 +376,7 @@ void *vm_cleaner_thread(void *arg){
 						vm_found = 1;
 						
 						/*------------------------
-						TESTE DO CLEANER_THREAD*/
+						TESTE DO CLEANER_THREAD
 						int all_finished = 1;
 						for (size_t x = 0; x < res->num_vms; x++){
 							if (res->vms[x]->state != VM_STATE_TERMINATED){
@@ -389,7 +389,7 @@ void *vm_cleaner_thread(void *arg){
 							fprintf(stderr, "[CLEANER] Todas as VMs da reserva %s foram terminadas\n", res->id);
 							res->state = RES_STATE_FINISHED;
 						}
-						//-------------------------//
+						-------------------------*/
 
 						break;
 					}

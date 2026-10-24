@@ -8,5 +8,8 @@
 # Executable 
 cloudIST
 
+public-tests/
+public-tests-pinto/
+
 #MacOS
 .DS_Store
