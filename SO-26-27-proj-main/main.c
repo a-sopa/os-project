@@ -99,7 +99,7 @@ int main(int argc, char **argv){
 	//Criar as threads
 	for (size_t i = 0; i < max_threads; i++){
 		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
-			fprintf(stderr, "Failed to create worker thread %d\n", i);
+			fprintf(stderr, "Failed to create worker thread %ld\n", i);
 		}
 	}
 

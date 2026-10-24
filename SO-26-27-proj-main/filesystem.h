@@ -41,6 +41,6 @@ int get_conf_files(const char *dirpath, struct dirent ***fileList);
 
 int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id);
 
-void free_list(struct dirent **list, size_t length);
+void free_list(struct dirent **list, int length);
 
 #endif // FILESYSTEM__H
