@@ -354,13 +354,13 @@ void *vm_cleaner_thread(void *arg){
 			int vm_found = 0;
 
 			//Procurar a VM correspondente ao pid
-			for (int i = 0; i < dc->num_reservations && !vm_found; i++){
+			for (size_t i = 0; i < dc->num_reservations && !vm_found; i++){
 				Reservation *res = &dc->reservations[i];
 
 				if (res->state == RES_STATE_FINISHED) //Caso a reserva já tenha sido terminada
 					continue;
 
-				for (int j = 0; j < res->num_vms; j++){
+				for (size_t j = 0; j < res->num_vms; j++){
 					VM *vm = res->vms[j];
 
 					if (vm != NULL && vm->pid == pid){
@@ -373,10 +373,27 @@ void *vm_cleaner_thread(void *arg){
 
 						vm->state = VM_STATE_TERMINATED; //Encerrar a VM
 						vm_found = 1;
-
 						
+						/*------------------------
+						TESTE DO CLEANER_THREAD*/
+						int all_finished = 1;
+						for (size_t x = 0; x < res->num_vms; x++){
+							if (res->vms[x]->state != VM_STATE_TERMINATED){
+								all_finished = 0;
+								break;
+							}
+						}
+
+						if (all_finished){
+							fprintf(stderr, "[CLEANER] Todas as VMs da reserva %s foram terminadas\n", res->id);
+							res->state = RES_STATE_FINISHED;
+						}
+						//-------------------------//
+
+						break;
 					}
 				}
+				
 			}
 
 			pthread_mutex_unlock(&dc->mutex);
