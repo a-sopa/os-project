@@ -260,7 +260,7 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
-	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obter o path completo
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST-%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obter o path completo
 
 	//Mudar diretoria
 	if (chdir(vm_dir)!=0){
@@ -435,6 +435,7 @@ void *vm_worker_thread(void *arg){
 
 		//Execução dos comandos
 		int file_finished = 0;
+		int res = 0;
 		while(!file_finished){
 			switch (get_next_command(fd)){ //Getting the command line from the file
 				case CMD_DEFINE: {
@@ -444,12 +445,16 @@ void *vm_worker_thread(void *arg){
 						fprintf(stderr, "Invalid define command. See H (help) for usage.\n");
 						continue;
 					}
+					
+					//Definir as VMs no datacenter 
+					pthread_mutex_lock(&dc->mutex);
+					res = datacenter_define_VM(dc, &vmtype);
+					pthread_mutex_unlock(&dc->mutex);
 
-					if(datacenter_define_VM(dc, &vmtype) != 0){
+					if(res != 0){
 						fprintf(stderr, "Failed to define VM.\n");
 						continue;
 					}
-
 					printf("VM successfully defined!\n");
 
 					break;
@@ -464,8 +469,11 @@ void *vm_worker_thread(void *arg){
 						fprintf(stderr, "Invalid reserve command. See H (help) for usage.\n");
 						continue;
 					}
+					pthread_mutex_lock(&dc->mutex);
+					res = datacenter_reserve(dc, &reservation);
+					pthread_mutex_unlock(&dc->mutex);
 
-					if (datacenter_reserve(dc, &reservation) != 0) {
+					if (res != 0) {
 						fprintf(stderr, "Failed to reserve VMs.\n");
 						continue;
 					}
@@ -483,7 +491,11 @@ void *vm_worker_thread(void *arg){
 						continue;
 					}
 
-					if (datacenter_execute(dc, id) != 0) {
+					pthread_mutex_lock(&dc->mutex);
+					res = datacenter_execute(dc, id);					
+					pthread_mutex_unlock(&dc->mutex);
+
+					if (res != 0) {
 						fprintf(stderr, "Failed to execute reservation.\n");
 						continue;
 					}
@@ -493,7 +505,11 @@ void *vm_worker_thread(void *arg){
 					break;
 
 				case CMD_LIST:
-					if (datacenter_list(dc) != 0) {
+					pthread_mutex_lock(&dc->mutex);
+					res = datacenter_list(dc);
+					pthread_mutex_unlock(&dc->mutex);
+
+					if (res != 0) {
 						fprintf(stderr, "Failed to list VMs.\n");
 						continue;
 					}
