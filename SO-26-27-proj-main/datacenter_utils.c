@@ -260,7 +260,7 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
-	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", res_id, vm->id); //Obter o path completo
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obter o path completo
 
 	//Mudar diretoria
 	if (chdir(vm_dir)!=0){

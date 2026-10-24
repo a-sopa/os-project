@@ -172,12 +172,13 @@ int copy_directory_recursive(const char *src_dir, const char *dst_dir){
 int copy_directory(const char *src_dir, const char *reservation_id, const char *vm_id){
 	char vm_dir[PATH_MAX];
 
+	snprintf(vm_dir, sizeof(vm_dir), "tmp/CloudIST/%s/", NUMERO_GRUPO);
 	mkdir("/tmp/CloudIST", MKDIR_PERMISSION);
 	
-	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/", reservation_id);
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", NUMERO_GRUPO, reservation_id);
 	mkdir(vm_dir, MKDIR_PERMISSION);
 
-	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s", reservation_id, vm_id);
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST/%s/%s/%s", NUMERO_GRUPO, reservation_id, vm_id);
 	mkdir(vm_dir, MKDIR_PERMISSION);
 
 	return copy_directory_recursive(src_dir, vm_dir);
