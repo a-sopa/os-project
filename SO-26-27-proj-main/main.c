@@ -49,10 +49,9 @@ int main(int argc, char **argv){
     .cpu = cpu
 	};
 
-	datacenter_init(&dc); //Inicializar o datacenter
-
 	if(datacenter_configure(&dc, servers, &resources, max_threads, argv[6]) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
+		datacenter_destroy(&dc);
 		return 1;
 	}
 	dc.local_cores = num_cores;
@@ -60,14 +59,16 @@ int main(int argc, char **argv){
 	//Cria a thread de limpeza das VMs
 	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){
 		fprintf(stderr, "Failed to create cleaner thread.\n");
+		datacenter_destroy(&dc);
 		return 1;
 	}
 
 	struct dirent **fileList; //Ponteiro para array de ponteiros
 	int num_files = get_conf_files(argv[6], &fileList); //Ler a diretoria
-	
+
 	if (num_files < 0){
 		perror("Erro ao ler a diretoria");
+		datacenter_destroy(&dc);
 		return EXIT_FAILURE;
 	}
 	
@@ -82,9 +83,35 @@ int main(int argc, char **argv){
 	}
 	---------------------------------*/
 
+	dc.fileList = fileList;
+	dc.num_conf_files = (size_t)num_files;
+	dc.next_conf_index = 0;
 	
-	free(fileList[i]);
-	free(fileList);
+	//Alocar memória das worker threads
+	pthread_t *workers = malloc(sizeof(pthread_t) * max_threads);
+	if (workers == NULL){
+		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
+		free_list(fileList, num_files);
+		datacenter_destroy(&dc);
+		return 1;
+	}
+
+	//Criar as threads
+	for (size_t i = 0; i < max_threads; i++){
+		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
+			fprintf(stderr, "Failed to create worker thread %d\n", i);
+		}
+	}
+
+	//Aguardar que as worker threads terminem de processar os ficheiros
+	for (size_t i = 0; i < max_threads; i++){
+		pthread_join(workers[i], NULL);
+	}
+
+	//Libertar memória
+	free(workers);
+	free_list(fileList, num_files);
 	datacenter_destroy(&dc);
+	
 	return 0;
 }

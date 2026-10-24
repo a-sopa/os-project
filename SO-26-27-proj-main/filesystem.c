@@ -182,3 +182,12 @@ int copy_directory(const char *src_dir, const char *reservation_id, const char *
 
 	return copy_directory_recursive(src_dir, vm_dir);
 }
+
+void free_list(struct dirent **list, size_t length){
+	if (list == NULL) return;
+
+	for (size_t i = 0; i < length; i++){
+		free(list[i]);
+	}
+	free(list);
+}
