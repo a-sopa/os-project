@@ -105,6 +105,8 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
  */
 void *vm_cleaner_thread(void *arg);
 
+void *vm_worker_thread(void *arg);
+
 /**
  * Converts a VM state to a human-readable string. Used by datacenter_list().
  *

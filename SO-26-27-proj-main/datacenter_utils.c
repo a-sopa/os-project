@@ -368,8 +368,7 @@ void *vm_cleaner_thread(void *arg){
 						Server *s = vm->server;
 
 						//Devolver os recursos ao server
-						s->available.ram += vm->type->required.ram;
-						s->available.disk += vm->type->required.disk;
+						resources_add(&s->available, vm->type->required);
 
 						vm->state = VM_STATE_TERMINATED; //Encerrar a VM
 						vm_found = 1;
@@ -399,8 +398,17 @@ void *vm_cleaner_thread(void *arg){
 			pthread_mutex_unlock(&dc->mutex);
 		}
 	}
-
 }
+
+
+void *vm_worker_thread(void *arg){
+	DataCenter *dc = (DataCenter*)arg;
+
+	while(1){
+		
+	}
+}
+
 
 const char *vm_state_to_string(VMState state) {
     switch (state) {
