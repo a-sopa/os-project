@@ -335,7 +335,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 	return 0;
 }
 
-static int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
+int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
 	for (size_t i = 0; i < dc->num_reservations; i++){
 		Reservation *res = &dc->reservations[i];
 

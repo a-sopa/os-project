@@ -113,7 +113,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
  * @return 1 if the VM was found and destroyed.
  * @return 0 if no running VM has the given pid.
  */
-static int destroy_vm_by_pid(DataCenter *dc, pid_t pid);
+int destroy_vm_by_pid(DataCenter *dc, pid_t pid);
 
 /**
  * Runs in a separate thread: waits for VM processes to terminate and destroys

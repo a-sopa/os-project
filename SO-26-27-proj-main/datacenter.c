@@ -89,6 +89,12 @@ int datacenter_define_VM(DataCenter *dc, VMType *type){
     return 1;
   }
 
+  if (absolute_path(type->exec_path, type->exec_path, MAX_PATH_SIZE) != 0 ||
+      absolute_path(type->input_folder, type->input_folder, MAX_PATH_SIZE) != 0) {
+    fprintf(stderr, "Invalid path.\n");
+    return 1;
+  }
+
   if(dc->num_vm_types >= MAX_VM_TYPES){
     fprintf(stderr, "Maximum of VM types reached.\n");
     return 1;
