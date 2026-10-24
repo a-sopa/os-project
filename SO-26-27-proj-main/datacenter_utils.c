@@ -405,8 +405,27 @@ void *vm_worker_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
 
 	while(1){
-		
+		struct dirent *file_entry = NULL;
+
+		//Obter o próximo ficheiro da fila
+		pthread_mutex_lock(&dc->mutex);
+
+		if (dc->next_conf_index < dc ->num_conf_files){
+			file_entry = dc->fileList[dc->next_conf_index];
+			dc->next_conf_index++;
+		}
+
+		pthread_mutex_unlock(&dc->mutex);
+
+		if (file_entry == NULL){
+			break; //Não há ficheiros a processar
+		}
+
+		char filepath[MAX_PATH_SIZE_WORKER_THREAD];
+		snprintf(filepath, sizeof(filepath), "%s/%s", dc->config_dir, file_entry->d_name);
+
 	}
+	return NULL;
 }
 
 

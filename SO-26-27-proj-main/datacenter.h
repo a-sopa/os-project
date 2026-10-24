@@ -83,6 +83,8 @@ typedef struct DataCenter {
     pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
     pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs
 
+    char config_dir[MAX_PATH_SIZE]; //Guarda a diretoria passada no argv[6]
+
     struct dirent **fileList;       //Array de strings com os paths dos ficheiros conf
     size_t num_conf_files;   //Numero de ficheiros conf obtidos
     size_t next_conf_index;  //Indice do proximo ficheiro conf (para as threads)
@@ -112,7 +114,7 @@ void datacenter_destroy(DataCenter *dc);
  * @return 0 on success.
  * @return 1 on error.
  */
-int datacenter_configure(DataCenter *dc, size_t num_pcs, Resources *resources);
+int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_threads, const char *config_dir);
 
 /**
  * Defines a VM for the Data Center
