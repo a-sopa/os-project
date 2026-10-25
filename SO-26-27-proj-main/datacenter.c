@@ -21,23 +21,29 @@ void datacenter_init(DataCenter *dc) {
 
 	if (pthread_rwlock_init(&dc->rw_lock, NULL) != 0){
 		perror("Erro ao inicializar rw_lock");
-		return -1;
+		return;
 	}
 
 	if (pthread_mutex_init(&dc->mutex, NULL) != 0){
 		perror("Erro ao inicializar mutex");
 		pthread_rwlock_destroy(&dc->rw_lock);
-		return -1;
+		return;
 	}
 
 	if (pthread_cond_init(&dc->cond, NULL) != 0){
 		perror("Erro ao inicializar variável de condicao");
 		pthread_rwlock_destroy(&dc->rw_lock);
 		pthread_mutex_destroy(&dc->mutex);
-		return -1;
+		return;
 	}
-	
-	pthread_cond_init(&dc->all_done, NULL);
+
+	if (pthread_cond_init(&dc->all_done, NULL) != 0){
+		perror("Erro ao inicializar variável de condicao");
+		pthread_rwlock_destroy(&dc->rw_lock);
+		pthread_mutex_destroy(&dc->mutex);
+		pthread_cond_destroy(&dc->cond);
+		return;
+	}
 
 	dc->shutting_down = 0;
 }
@@ -50,6 +56,7 @@ void datacenter_destroy(DataCenter *dc) {
 	}
 	free(dc->servers);
 
+	pthread_rwlock_destroy(&dc->rw_lock);
 	pthread_mutex_destroy(&dc->mutex);
 	pthread_cond_destroy(&dc->cond);
 	pthread_cond_destroy(&dc->all_done);
@@ -91,85 +98,115 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 }
 
 int datacenter_define_VM(DataCenter *dc, VMType *type){
+	pthread_rwlock_wrlock(&dc->rw_lock);
+
 	if (!dc->configured) {
 		fprintf(stderr, "Data Center needs to be configured!\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if(VMType_exists(dc, type->id) != NULL){
 		fprintf(stderr, "VM type with id %s already exists.\n", type->id);
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if (!file_exists(type->exec_path)) {
 		fprintf(stderr, "Invalid executable path.\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if (!path_exists(type->input_folder)) {
 		fprintf(stderr, "Invalid input folder.\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if (absolute_path(type->exec_path, type->exec_path, MAX_PATH_SIZE) != 0 ||
 			absolute_path(type->input_folder, type->input_folder, MAX_PATH_SIZE) != 0) {
 		fprintf(stderr, "Invalid path.\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if(dc->num_vm_types >= MAX_VM_TYPES){
 		fprintf(stderr, "Maximum of VM types reached.\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 	
 	dc->vm_types[dc->num_vm_types++] = *type;
 
+	pthread_rwlock_unlock(&dc->rw_lock);
 	return 0;
 }
 
 int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
+	pthread_rwlock_wrlock(&dc->rw_lock);
+
 	if (!dc->configured) {
 		fprintf(stderr, "Data Center needs to be configured!\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if(reservation_validate(dc, reservation) != 0){
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
 	if (dc->num_reservations >= MAX_RESERVATIONS){
 		fprintf(stderr, "Max number of reservations reached\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
-	if (reservation_commit(dc, reservation) != 0)
+	if (reservation_commit(dc, reservation) != 0){
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
+	}
 
 	dc->reservations[dc->num_reservations] = *reservation;
 	dc->num_reservations++;
 
+	pthread_rwlock_unlock(&dc->rw_lock);
 	return 0;
 }
 
 int datacenter_execute(DataCenter *dc, const char *reservation_id) {
+	pthread_rwlock_wrlock(&dc->rw_lock);
+
 	if(!dc->configured){
 		fprintf(stderr, "Data Center needs to be configured!\n");
 		return 1;
+		pthread_rwlock_unlock(&dc->rw_lock);
 	}
 	
 	Reservation *res = find_pending_reservation(dc, reservation_id);
-	if (!res) return 1;
+	if (!res){
+		pthread_rwlock_unlock(&dc->rw_lock);
+		return 1;
+	}
 
-	if (spawn_all_vms(dc, res, dc->local_cores, dc->servers[0].total.cpu) != 0) return 1;
+	if (spawn_all_vms(dc, res, dc->local_cores, dc->servers[0].total.cpu) != 0){
+		pthread_rwlock_unlock(&dc->rw_lock);	
+		return 1;
+	}
 
 	res->state = RES_STATE_RUNNING;
 
+	pthread_rwlock_unlock(&dc->rw_lock);
 	return 0;
 }
 
 int datacenter_list(DataCenter *dc) {
+	pthread_rwlock_rdlock(&dc->rw_lock);
+
 	if (!dc->configured) {
 		fprintf(stderr, "Data Center needs to be configured!\n");
+		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
@@ -262,6 +299,8 @@ int datacenter_list(DataCenter *dc) {
 	}
 
 	printf("================================================================--------------------------\n\n");
+	
+	pthread_rwlock_unlock(&dc->rw_lock);
 	return 0;
 }
 

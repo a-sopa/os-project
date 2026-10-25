@@ -428,29 +428,24 @@ void *vm_worker_thread(void *arg){
 
 		int fd = open(filepath, O_RDONLY);
 		if (fd < 0){
-			print_locked(dc, "Erro ao abrir ficheiro .conf\n");
+			print_locked(dc, stderr, "Erro ao abrir ficheiro .conf\n");
 			continue;
 		}
 
 		//Execução dos comandos
 		int file_finished = 0;
-		int res = 0;
 		while(!file_finished){
 			switch (get_next_command(fd)){ //Getting the command line from the file
 				case CMD_DEFINE: {
 					VMType vmtype;
 
 					if (parse_define(fd, &vmtype) != 0) {
-						fprintf(stderr, "Invalid define command. See H (help) for usage.\n");
+						print_locked(dc, stderr, "Invalid define command. See H (help) for usage.\n");
 						continue;
 					}
 					
 					//Definir as VMs no datacenter 
-					pthread_mutex_lock(&dc->mutex);
-					res = datacenter_define_VM(dc, &vmtype);
-					pthread_mutex_unlock(&dc->mutex);
-
-					if(res != 0){
+					if(datacenter_define_VM(dc, &vmtype) != 0){
 						fprintf(stderr, "Failed to define VM.\n");
 						continue;
 					}
@@ -465,14 +460,11 @@ void *vm_worker_thread(void *arg){
 					size_t num_items = parse_reserve(fd, &reservation, MAX_RESERVATIONS_ITEMS);
 
 					if (num_items == 0) {
-						fprintf(stderr, "Invalid reserve command. See H (help) for usage.\n");
+						print_locked(dc, stderr, "Invalid reserve command. See H (help) for usage.\n");
 						continue;
 					}
-					pthread_mutex_lock(&dc->mutex);
-					res = datacenter_reserve(dc, &reservation);
-					pthread_mutex_unlock(&dc->mutex);
 
-					if (res != 0) {
+					if (datacenter_reserve(dc, &reservation) != 0) {
 						fprintf(stderr, "Failed to reserve VMs.\n");
 						continue;
 					}
@@ -486,15 +478,11 @@ void *vm_worker_thread(void *arg){
 					char id[MAX_STRING_SIZE];
 
 					if(parse_execute(fd, id) != 0){
-						fprintf(stderr, "Invalid execute command. See H (help) for usage.\n");
+						print_locked(dc, stderr, "Invalid execute command. See H (help) for usage.\n");
 						continue;
 					}
 
-					pthread_mutex_lock(&dc->mutex);
-					res = datacenter_execute(dc, id);					
-					pthread_mutex_unlock(&dc->mutex);
-
-					if (res != 0) {
+					if (datacenter_execute(dc, id) != 0) {
 						fprintf(stderr, "Failed to execute reservation.\n");
 						continue;
 					}
@@ -504,11 +492,7 @@ void *vm_worker_thread(void *arg){
 					break;
 
 				case CMD_LIST:
-					pthread_mutex_lock(&dc->mutex);
-					res = datacenter_list(dc);
-					pthread_mutex_unlock(&dc->mutex);
-
-					if (res != 0) {
+					if (datacenter_list(dc) != 0) {
 						fprintf(stderr, "Failed to list VMs.\n");
 						continue;
 					}
@@ -519,7 +503,7 @@ void *vm_worker_thread(void *arg){
 					unsigned int delay;
 
 					if(parse_wait(fd, &delay) != 0){
-						fprintf(stderr, "Invalid wait command. See H (help) for usage.\n");
+						print_locked(dc, stderr, "Invalid wait command. See H (help) for usage.\n");
 						continue;
 					}
 
@@ -527,11 +511,11 @@ void *vm_worker_thread(void *arg){
 					break;
 
 				case CMD_INVALID:
-					fprintf(stderr, "Invalid Command. See H (help) for usage.\n");
+					print_locked(dc, stderr, "Invalid Command. See H (help) for usage.\n");
 					break;
 
 				case CMD_HELP:
-					printf(
+					print_locked(dc, stdout,
 						"Spaces between arguments are allowed, but not after command end.\n"
 						"Available commands:\n"
 						" D <VM_TYPE_ID> <INPUT_FOLDER> <EXECUTABLE_PATH> <RAM_NEEDED> <DISK_NEEDED> <VCPU_NEEDED_COUNT>\n"
