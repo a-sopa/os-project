@@ -12,8 +12,6 @@
 #include "datacenter_utils.h"
 
 //RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files 4
-// -> Redirecionar o stdout para dev/null para nao aparecer prints no terminal
-
 
 int main(int argc, char **argv){
 	DataCenter dc;
@@ -72,17 +70,6 @@ int main(int argc, char **argv){
 		return EXIT_FAILURE;
 	}
 	
-	/*---------------------------------
-	TESTE ORGANIZACAO FICHEIROS CONF
-	if (num_files == 0){
-		printf("NO Files Found\n");
-	}
-	
-	for(int i = 0; i < num_files; i++){
-		printf(" %d: %s\n", i+1, fileList[i]->d_name);
-	}
-	---------------------------------*/
-
 	dc.fileList = fileList;
 	dc.num_conf_files = (size_t)num_files;
 	dc.next_conf_index = 0;
