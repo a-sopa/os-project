@@ -331,7 +331,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 		dc->active_vms++; 
 		//Acordar a thread de limpeza
 		pthread_cond_signal(&dc->cond);
-		pthred_mutex_unlock(&dc->mutex);
+		pthread_mutex_unlock(&dc->mutex);
 	}
 
 	return 0;
