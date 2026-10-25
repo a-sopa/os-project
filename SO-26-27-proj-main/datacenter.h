@@ -76,23 +76,23 @@ typedef struct DataCenter {
     size_t num_reservations;
 
 	int configured;		        // Wheter the datacenter is configured or not.
-    size_t local_cores;         // Numero de cores da máquina local
-    size_t max_threads;         // Numero máximo de threads 
+	size_t local_cores;         // Numero de cores da máquina local
+	size_t max_threads;         // Numero máximo de threads 
     
-    size_t active_vms;          //Contador de VMs ativas
-    
-    pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
-    pthread_rwlock_t rw_lock;   //Lock de Leitura/Escrita
-    pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs
+	size_t active_vms;          //Contador de VMs ativas
 
-    char config_dir[MAX_PATH_SIZE]; //Guarda a diretoria passada no argv[6]
+	pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
+	pthread_rwlock_t rw_lock;   //Lock de Leitura/Escrita
+	pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs
 
-    struct dirent **fileList;       //Array de strings com os paths dos ficheiros conf
-    size_t num_conf_files;   //Numero de ficheiros conf obtidos
-    size_t next_conf_index;  //Indice do proximo ficheiro conf (para as threads)
+	char config_dir[MAX_PATH_SIZE]; //Guarda a diretoria passada no argv[6]
 
-    pthread_cond_t all_done;    //Sinaliza quando a ultima VM ativa termina
-    int shutting_down;          //Pede a thread de limpeza para terminar
+	struct dirent **fileList;       //Array de strings com os paths dos ficheiros conf
+	size_t num_conf_files;   //Numero de ficheiros conf obtidos
+	size_t next_conf_index;  //Indice do proximo ficheiro conf (para as threads)
+
+	pthread_cond_t all_done;    //Sinaliza quando a ultima VM ativa termina
+	int shutting_down;          //Pede a thread de limpeza para terminar
 
 } DataCenter;
 

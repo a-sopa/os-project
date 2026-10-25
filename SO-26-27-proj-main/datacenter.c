@@ -210,6 +210,9 @@ int datacenter_list(DataCenter *dc) {
 		return 1;
 	}
 
+	//Lock ao mutex para evitar escritas simultaneas no stdout
+	pthread_mutex_lock(&dc->mutex);
+
 	printf("=================================== DATA CENTER STATUS ===================================\n");
 	printf("\n[ PHYSICAL SERVERS ] (%zu total)\n", dc->num_servers);
 	printf("------------------------------------------------------------------------------------------\n");
@@ -300,6 +303,7 @@ int datacenter_list(DataCenter *dc) {
 
 	printf("================================================================--------------------------\n\n");
 	
+	pthread_mutex_unlock(&dc->mutex);
 	pthread_rwlock_unlock(&dc->rw_lock);
 	return 0;
 }

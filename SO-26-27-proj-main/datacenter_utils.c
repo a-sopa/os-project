@@ -451,10 +451,10 @@ void *vm_worker_thread(void *arg){
 					
 					//Definir as VMs no datacenter 
 					if(datacenter_define_VM(dc, &vmtype) != 0){
-						fprintf(stderr, "Failed to define VM.\n");
+						print_locked(dc, stderr, "Failed to define VM.\n");
 						continue;
 					}
-					printf("VM successfully defined!\n");
+					print_locked(dc, stdout, "VM successfully defined!\n");
 
 					break;
 				}
@@ -470,11 +470,11 @@ void *vm_worker_thread(void *arg){
 					}
 
 					if (datacenter_reserve(dc, &reservation) != 0) {
-						fprintf(stderr, "Failed to reserve VMs.\n");
+						print_locked(dc, stderr, "Failed to reserve VMs.\n");
 						continue;
 					}
 
-					printf("Reservation made successfully!\n");
+					print_locked(dc, stdout, "Reservation made successfully!\n");
 
 					break;
 				}
@@ -488,17 +488,17 @@ void *vm_worker_thread(void *arg){
 					}
 
 					if (datacenter_execute(dc, id) != 0) {
-						fprintf(stderr, "Failed to execute reservation.\n");
+						print_locked(dc, stderr, "Failed to execute reservation.\n");
 						continue;
 					}
 
-					printf("Finished reservation execution!\n");
+					print_locked(dc, stdout, "Finished reservation execution!\n");
 
 					break;
 
 				case CMD_LIST:
 					if (datacenter_list(dc) != 0) {
-						fprintf(stderr, "Failed to list VMs.\n");
+						print_locked(dc, stderr, "Failed to list VMs.\n");
 						continue;
 					}
 

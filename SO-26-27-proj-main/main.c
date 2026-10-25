@@ -21,8 +21,8 @@ int main(int argc, char **argv){
 	pthread_t cleaner;
 
 	if (argc != 8) {
-    fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir> <max_threads>\n", argv[0]);
-    return 1;
+	fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir> <max_threads>\n", argv[0]);
+	return 1;
   }
 
 	size_t servers;
@@ -44,9 +44,9 @@ int main(int argc, char **argv){
 	}
 
 	Resources resources = {
-    .ram = ram,
-    .disk = disk,
-    .cpu = cpu
+	.ram = ram,
+	.disk = disk,
+	.cpu = cpu
 	};
 
 	if(datacenter_configure(&dc, servers, &resources, max_threads, argv[6]) != 0){
