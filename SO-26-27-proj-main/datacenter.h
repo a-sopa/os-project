@@ -80,7 +80,9 @@ typedef struct DataCenter {
     size_t max_threads;         // Numero máximo de threads 
     
     size_t active_vms;          //Contador de VMs ativas
+    
     pthread_mutex_t mutex;      //Restringir o acesso ao DataCenter
+    pthread_rwlock_t rw_lock;   //Lock de Leitura/Escrita
     pthread_cond_t cond;        //Variável de condicao - Sinaliza quando sao lançadas novas VMs
 
     char config_dir[MAX_PATH_SIZE]; //Guarda a diretoria passada no argv[6]

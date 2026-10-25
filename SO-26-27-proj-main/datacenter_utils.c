@@ -395,6 +395,12 @@ void *vm_cleaner_thread(void *arg){
 	return NULL;
 }
 
+static void print_locked(DataCenter *dc, FILE *stream, const char *msg){
+	pthread_mutex_lock(&dc->mutex);
+	fprintf(stream, "%s", msg);
+	pthread_mutex_unlock(&dc->mutex);
+}
+
 
 void *vm_worker_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
@@ -422,7 +428,7 @@ void *vm_worker_thread(void *arg){
 
 		int fd = open(filepath, O_RDONLY);
 		if (fd < 0){
-			perror("Erro ao abrir ficheiro .conf");
+			print_locked(dc, "Erro ao abrir ficheiro .conf\n");
 			continue;
 		}
 
