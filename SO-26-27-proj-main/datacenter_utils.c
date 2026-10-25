@@ -326,10 +326,12 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 		vm->pid = pid;
 		vm->state = VM_STATE_RUNNING;
 
+		pthread_mutex_lock(&dc->mutex);
 		//Incrementa a quantidade de VMs ativas
 		dc->active_vms++; 
 		//Acordar a thread de limpeza
 		pthread_cond_signal(&dc->cond);
+		pthred_mutex_unlock(&dc->mutex);
 	}
 
 	return 0;
