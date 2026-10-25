@@ -379,17 +379,20 @@ void *vm_cleaner_thread(void *arg){
 		pid_t pid = wait(&status);
 
 		if (pid > 0){ //Caso uma VM tenha terminado
-			pthread_mutex_lock(&dc->mutex);
+			pthread_rwlock_wrlock(&dc->rw_lock);
+			int destroyed = destroy_vm_by_pid(dc, pid);
+			pthread_rwlock_unlock(&dc->rw_lock);
 
-			if (destroy_vm_by_pid(dc, pid)){
+			if(destroyed) {
+				pthread_mutex_lock(&dc->mutex);
 				dc->active_vms--;
 
 				//Avisar o main quando a ultima VM ativa termina
 				if (dc->active_vms == 0)
 					pthread_cond_signal(&dc->all_done);
-			}
 
-			pthread_mutex_unlock(&dc->mutex);
+				pthread_mutex_unlock(&dc->mutex);
+			}
 		}
 	}
 	return NULL;

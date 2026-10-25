@@ -180,8 +180,8 @@ int datacenter_execute(DataCenter *dc, const char *reservation_id) {
 
 	if(!dc->configured){
 		fprintf(stderr, "Data Center needs to be configured!\n");
-		return 1;
 		pthread_rwlock_unlock(&dc->rw_lock);
+		return 1;
 	}
 	
 	Reservation *res = find_pending_reservation(dc, reservation_id);
