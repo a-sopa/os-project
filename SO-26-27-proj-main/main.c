@@ -19,7 +19,7 @@ int main(int argc, char **argv){
 	pthread_t cleaner;
 
 	if (argc != 8) {
-	fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <input_dir> <max_threads>\n", argv[0]);
+	fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <max_clients> <reg_fifo_name>\n", argv[0]);
 	return 1;
   }
 
@@ -28,15 +28,14 @@ int main(int argc, char **argv){
 	size_t disk;
 	double cpu;
 	size_t num_cores;
-	size_t max_threads;
+	size_t max_clients;
 	
 	if (parse_size_t_arg(argv[1], &servers) != 0 || 
 			parse_size_t_arg(argv[2], &ram) != 0 ||
 			parse_size_t_arg(argv[3], &disk) != 0 ||
 			parse_double_arg(argv[4], &cpu) != 0 ||
 			parse_size_t_arg(argv[5], &num_cores) != 0 ||
-			path_exists(argv[6]) == 0 ||
-			parse_size_t_arg(argv[7], &max_threads) != 0) {
+			parse_size_t_arg(argv[6], &max_clients) != 0){
 		fprintf(stderr, "Invalid command line arguments.\n");
 		return 1;
 	}
@@ -47,7 +46,7 @@ int main(int argc, char **argv){
 	.cpu = cpu
 	};
 
-	if(datacenter_configure(&dc, servers, &resources, max_threads, argv[6]) != 0){
+	if(datacenter_configure(&dc, servers, &resources, max_clients, argv[6]) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		datacenter_destroy(&dc);
 		return 1;
@@ -75,7 +74,7 @@ int main(int argc, char **argv){
 	dc.next_conf_index = 0;
 	
 	//Alocar memória das worker threads
-	pthread_t *workers = malloc(sizeof(pthread_t) * max_threads);
+	pthread_t *workers = malloc(sizeof(pthread_t) * max_clients);
 	if (workers == NULL){
 		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
 		free_list(fileList, num_files);
@@ -84,14 +83,14 @@ int main(int argc, char **argv){
 	}
 
 	//Criar as threads
-	for (size_t i = 0; i < max_threads; i++){
+	for (size_t i = 0; i < max_clients; i++){
 		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
 			fprintf(stderr, "Failed to create worker thread %ld\n", i);
 		}
 	}
 
 	//Aguardar que as worker threads terminem de processar os ficheiros
-	for (size_t i = 0; i < max_threads; i++){
+	for (size_t i = 0; i < max_clients; i++){
 		pthread_join(workers[i], NULL);
 	}
 
