@@ -9,6 +9,7 @@
 
 # Executable 
 cloudIST
+client
 
 public-tests/
 public-tests-pinto/
