@@ -1,6 +1,7 @@
 #include "datacenter_utils.h"
 #include "constants.h"
 #include "parser.h"
+#include "common.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,7 +86,7 @@ int reservation_validate(DataCenter *dc, Reservation *reservation) {
         fprintf(stderr,
                 "Server \"%zu\" reached the maximum number of hosted VMs.\n",
                 item->server_id);
-        return 1;
+        return 1; 
     	}
 
 			if (!resources_can_fit(available[item->server_id-1], vm_type->required)) {
