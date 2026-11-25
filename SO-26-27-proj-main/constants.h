@@ -1,5 +1,6 @@
 #define MAX_STRING_SIZE 40
 #define MAX_PATH_SIZE 1024
+#define MAX_PIPE_PATH_LENGTH 40
 #define MAX_PATH_SIZE_WORKER_THREAD 2048
 
 #define MAX_VM_TYPES           128
@@ -13,5 +14,7 @@
 #define MKDIR_PERMISSION       0755
 #define OPEN_PERMISSION        0664
 #define MAX_BUFFER_SIZE        1024
+
+#define CLOUDIST_ROOT "/tmp/CloudIST"
 
 #define NUMERO_GRUPO           "87"

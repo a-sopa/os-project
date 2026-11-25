@@ -5,6 +5,8 @@
 *.in
 *.out
 
+*.zip
+
 # Executable 
 cloudIST
 
