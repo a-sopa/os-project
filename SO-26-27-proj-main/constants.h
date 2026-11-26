@@ -13,6 +13,7 @@
 
 #define MKDIR_PERMISSION       0755
 #define OPEN_PERMISSION        0664
+#define MKFIFO_PERMISSION      0640
 #define MAX_BUFFER_SIZE        1024
 
 #define CLOUDIST_ROOT "/tmp/CloudIST"

@@ -5,6 +5,8 @@
 #include <fcntl.h>
 #include <string.h>
 #include <pthread.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 #include "parser.h"
 #include "datacenter.h"
@@ -29,13 +31,15 @@ int main(int argc, char **argv){
 	double cpu;
 	size_t num_cores;
 	size_t max_clients;
+	char reg_fifo_path_name[MAX_PIPE_PATH_LENGTH];
 	
 	if (parse_size_t_arg(argv[1], &servers) != 0 || 
 			parse_size_t_arg(argv[2], &ram) != 0 ||
 			parse_size_t_arg(argv[3], &disk) != 0 ||
 			parse_double_arg(argv[4], &cpu) != 0 ||
 			parse_size_t_arg(argv[5], &num_cores) != 0 ||
-			parse_size_t_arg(argv[6], &max_clients) != 0){
+			parse_size_t_arg(argv[6], &max_clients) != 0||
+			argv[7] == NULL || argv[7][0] == '\0'){
 		fprintf(stderr, "Invalid command line arguments.\n");
 		return 1;
 	}
@@ -45,6 +49,12 @@ int main(int argc, char **argv){
 	.disk = disk,
 	.cpu = cpu
 	};
+
+	snprintf(reg_fifo_path_name, sizeof(reg_fifo_path_name), "%s", argv[7]);
+
+
+
+	mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION);
 
 	if(datacenter_configure(&dc, servers, &resources, max_clients, argv[6]) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
