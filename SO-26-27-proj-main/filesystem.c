@@ -94,18 +94,18 @@ ssize_t readAll(int fd, char *buffer){
 }
 
 int read_all(int fd, void *buffer, size_t size) {
+	size_t bytes_read = 0;
+	while (bytes_read < size) {
+		ssize_t result = read(fd, buffer + bytes_read, size - bytes_read);
+		if (result == -1) {
+	  		perror("Failed to read from pipe");
+	  		return -1;
+		} 
+		else if (result == 0) {
+	  		return 0;
+		}
 
-  size_t bytes_read = 0;
-  while (bytes_read < size) {
-    ssize_t result = read(fd, buffer + bytes_read, size - bytes_read);
-    if (result == -1) {
-      perror("Failed to read from pipe");
-      return -1;
-    } else if (result == 0) {
-      return 0;
-    }
-
-    bytes_read += (size_t)result;
+	bytes_read += (size_t)result;
   }
 
   return 1;
@@ -114,13 +114,13 @@ int read_all(int fd, void *buffer, size_t size) {
 int write_all(int fd, const void *buffer, size_t size) {
   size_t bytes_written = 0;
   while (bytes_written < size) {
-    ssize_t result = write(fd, buffer + bytes_written, size - bytes_written);
-    if (result == -1) {
-      perror("Failed to write to pipe");
-      return -1;
-    }
+	ssize_t result = write(fd, buffer + bytes_written, size - bytes_written);
+	if (result == -1) {
+	  perror("Failed to write to pipe");
+	  return -1;
+	}
 
-    bytes_written += (size_t)result;
+	bytes_written += (size_t)result;
   }
 
   return 1;
@@ -224,35 +224,35 @@ int remove_dir_recursive(const char *path) {
   // Same trick as copy_dir_recursive: opendir() fails when path is not a
   // directory, so it is a plain file and a single unlink() is enough.
   if (dir == NULL) {
-    if (unlink(path) != 0 && errno != ENOENT)
-      return 1;
-    return 0;
+	if (unlink(path) != 0 && errno != ENOENT)
+	  return 1;
+	return 0;
   }
 
   int ret = 0;
   struct dirent *entry;
 
   while ((entry = readdir(dir)) != NULL) {
-    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
-      continue;
+	if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+	  continue;
 
-    char child[PATH_MAX];
+	char child[PATH_MAX];
 
-    int len = snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
+	int len = snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
 
-    if (len < 0 || (size_t)len >= sizeof(child)) {
-      ret = 1;
-      continue;
-    }
+	if (len < 0 || (size_t)len >= sizeof(child)) {
+	  ret = 1;
+	  continue;
+	}
 
-    if (remove_dir_recursive(child) != 0)
-      ret = 1;
+	if (remove_dir_recursive(child) != 0)
+	  ret = 1;
   }
 
   closedir(dir);
 
   if (rmdir(path) != 0 && errno != ENOENT)
-    ret = 1;
+	ret = 1;
 
   return ret;
 }

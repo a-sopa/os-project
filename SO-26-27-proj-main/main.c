@@ -12,6 +12,8 @@
 #include "datacenter.h"
 #include "constants.h"
 #include "datacenter_utils.h"
+#include "filesystem.h"
+#include "common.h"
 
 //RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files 4
 
@@ -52,16 +54,32 @@ int main(int argc, char **argv){
 
 	snprintf(reg_fifo_path_name, sizeof(reg_fifo_path_name), "%s", argv[7]);
 
-
-
-	mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION);
-
 	if(datacenter_configure(&dc, servers, &resources, max_clients, argv[6]) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		datacenter_destroy(&dc);
 		return 1;
 	}
 	dc.local_cores = num_cores;
+
+
+	/*-------REGISTER FIFO-------*/
+	unlink(reg_fifo_path_name);
+	mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION);
+
+	int rf = open(reg_fifo_path_name, O_RDONLY); //Server reads fifo
+	if (rf == -1){
+		perror("Error: Open register fifo");
+		exit(EXIT_FAILURE);
+	}
+
+	Registration registration;
+	int result = read_all(rf, &registration, sizeof(registration));
+
+	if (result == 1){
+		perror("Error: Reading register fifo");
+		exit(EXIT_FAILURE);
+	}
+
 
 	//Cria a thread de limpeza das VMs
 	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){

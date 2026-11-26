@@ -43,4 +43,6 @@ int copy_directory(const char *src_dir, const char *reservation_id, const char *
 
 void free_list(struct dirent **list, int length);
 
+int read_all(int fd, void *buffer, size_t size);
+
 #endif // FILESYSTEM__H
