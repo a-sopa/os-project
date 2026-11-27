@@ -88,7 +88,10 @@ int main(int argc, char **argv){
 
 	/*-------REGISTER FIFO-------*/
 	unlink(reg_fifo_path_name);
-	mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION);
+	if (mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION) == -1){
+		perror("Error: Couldn't create register fifo");
+		return 1;
+	}
 
 	int rf = open(reg_fifo_path_name, O_RDWR); //Server reads fifo
 	if (rf == -1){
@@ -97,14 +100,13 @@ int main(int argc, char **argv){
 	}
 
 	Registration registration;
-	int result = read_all(rf, &registration, sizeof(registration));
 
-	if (result == -1){
+	if (read_all(rf, &registration, sizeof(registration)) == -1){
 		perror("Error: Reading register fifo");
 		exit(EXIT_FAILURE);
 	}
 
-	printf("%d %s %s %u", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
+	printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
 
 	/*-------WORKER THREADS WORKING-------*/
 	//Aguardar que as worker threads terminem de processar os pedidos dos clientes

@@ -9,6 +9,7 @@
 
 #include "api.h"
 #include "parser.h"
+#include "filesystem.h"
 
 
 void pretty_print_cloud_specs(size_t num_servers, size_t ram, size_t disk, double cpus) {
@@ -43,14 +44,40 @@ void print_vm(char * vm_id, char * vm_type_id, size_t server_id, char vm_state) 
 }
 
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path, unsigned int client_id) {
-    
-    (void) req_pipe_path;
-    (void) resp_pipe_path;
-    (void) server_pipe_path;
-    (void) client_id;
+    /*--------CREATING FIFOS--------*/
+    unlink(req_pipe_path);
+    unlink(resp_pipe_path);
 
-    //TODO: create pipes and connect to the server through the server_pipe_path
-    printf("Connect: Implement me pls\n");
+    if (mkfifo(req_pipe_path, MKFIFO_PERMISSION) == -1 || mkfifo(resp_pipe_path, MKFIFO_PERMISSION) == -1){
+        perror("Error: Couldn't create request/response fifos");
+        return EXIT_FAILURE;
+    }
+    
+    /*--------OPEN REGISTER FIFO--------*/
+    int server_rx = open(server_pipe_path, O_WRONLY);
+    if (server_rx == -1){
+		perror("Error: Open registration fifo");
+		return EXIT_FAILURE;
+	}
+
+    //Fill the registration parameters
+    Registration registration = {0};
+    registration.opcode = 1;
+    snprintf(registration.request_pipe_name, sizeof(registration.request_pipe_name), "%s", req_pipe_path);
+    snprintf(registration.receiver_pipe_name, sizeof(registration.receiver_pipe_name), "%s", resp_pipe_path);
+    registration.client_id = client_id;
+    
+    //Write the registration parameters in registration fifo
+    if (write_all(server_rx, &registration, sizeof(registration)) == -1){
+        perror("Error: Couldn't write in registration fifo");
+        return EXIT_FAILURE;
+    }
+    close(server_rx);
+
+    /*--------OPEN CLIENT FIFOS--------*/
+    
+
+
 
     // TODO: These values should be initialized with data received from the server
     size_t num_servers = 0, ram = 0, disk = 0;

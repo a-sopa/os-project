@@ -45,4 +45,6 @@ void free_list(struct dirent **list, int length);
 
 int read_all(int fd, void *buffer, size_t size);
 
+int write_all(int fd, const void *buffer, size_t size);
+
 #endif // FILESYSTEM__H
