@@ -35,6 +35,8 @@ int main(int argc, char **argv){
 	size_t max_clients;
 	char reg_fifo_path_name[MAX_PIPE_PATH_LENGTH];
 	
+	/*-------INPUT PARSING-------*/
+
 	if (parse_size_t_arg(argv[1], &servers) != 0 || 
 			parse_size_t_arg(argv[2], &ram) != 0 ||
 			parse_size_t_arg(argv[3], &disk) != 0 ||
@@ -66,7 +68,7 @@ int main(int argc, char **argv){
 	unlink(reg_fifo_path_name);
 	mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION);
 
-	int rf = open(reg_fifo_path_name, O_RDONLY); //Server reads fifo
+	int rf = open(reg_fifo_path_name, O_RDWR); //Server reads fifo
 	if (rf == -1){
 		perror("Error: Open register fifo");
 		exit(EXIT_FAILURE);
@@ -88,24 +90,10 @@ int main(int argc, char **argv){
 		return 1;
 	}
 
-	struct dirent **fileList; //Ponteiro para array de ponteiros
-	int num_files = get_conf_files(argv[6], &fileList); //Ler a diretoria
-
-	if (num_files < 0){
-		perror("Erro ao ler a diretoria");
-		datacenter_destroy(&dc);
-		return EXIT_FAILURE;
-	}
-	
-	dc.fileList = fileList;
-	dc.num_conf_files = (size_t)num_files;
-	dc.next_conf_index = 0;
-	
 	//Alocar memória das worker threads
 	pthread_t *workers = malloc(sizeof(pthread_t) * max_clients);
 	if (workers == NULL){
 		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
-		free_list(fileList, num_files);
 		datacenter_destroy(&dc);
 		return 1;
 	}
@@ -135,7 +123,6 @@ int main(int argc, char **argv){
 
 	//Libertar memória
 	free(workers);
-	free_list(fileList, num_files);
 	datacenter_destroy(&dc);
 	
 	return 0;
