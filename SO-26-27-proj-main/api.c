@@ -99,6 +99,8 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     size_t disk = specs.disk;
     double cpus = specs.cpus;
 
+    printf("%ld %ld %ld %f", num_servers, ram, disk, cpus);
+
     //Print server's specifications to stdout
     pretty_print_cloud_specs(num_servers, ram, disk, cpus);
     return 0;

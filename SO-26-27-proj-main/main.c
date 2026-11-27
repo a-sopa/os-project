@@ -100,14 +100,14 @@ int main(int argc, char **argv){
 	}
 
 	Registration registration;
+	while (1){
+		if (read_all(rf, &registration, sizeof(registration)) == -1){
+			perror("Error: Reading register fifo");
+			exit(EXIT_FAILURE);
+		}
 
-	if (read_all(rf, &registration, sizeof(registration)) == -1){
-		perror("Error: Reading register fifo");
-		exit(EXIT_FAILURE);
+		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
 	}
-
-	printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
-
 	/*-------WORKER THREADS WORKING-------*/
 	//Aguardar que as worker threads terminem de processar os pedidos dos clientes
 	for (size_t i = 0; i < max_clients; i++){
