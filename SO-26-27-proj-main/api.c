@@ -75,13 +75,29 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     close(server_rx);
 
     /*--------OPEN CLIENT FIFOS--------*/
-    
+    int request_tx = open(req_pipe_path, O_WRONLY); //Open the request pipe to write the request
+    if (request_tx == -1){
+        perror("ERROR: Couldn't open request pipe to write");
+        return EXIT_FAILURE;
+    }
 
+    int response_rx = open(resp_pipe_path, O_RDONLY); //Open the response pipe to read the response
+    if (response_rx == -1){
+        perror("ERROR: Couldn't open the response pipe to read");
+        return EXIT_FAILURE;
+    }
 
+    Specs specs;
+    if (read_all(response_rx, &specs, sizeof(specs)) == -1){
+        perror("ERROR: Couldn't read from response pipe");
+        return EXIT_FAILURE;
+    }
 
-    // TODO: These values should be initialized with data received from the server
-    size_t num_servers = 0, ram = 0, disk = 0;
-    double cpus = 0.0;
+    //Fill the attributes
+    size_t num_servers = specs.num_servers;
+    size_t ram = specs.ram;
+    size_t disk = specs.disk;
+    double cpus = specs.cpus;
 
     //Print server's specifications to stdout
     pretty_print_cloud_specs(num_servers, ram, disk, cpus);
