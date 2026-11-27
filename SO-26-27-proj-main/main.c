@@ -56,13 +56,35 @@ int main(int argc, char **argv){
 
 	snprintf(reg_fifo_path_name, sizeof(reg_fifo_path_name), "%s", argv[7]);
 
-	if(datacenter_configure(&dc, servers, &resources, max_clients, argv[6]) != 0){
+	if(datacenter_configure(&dc, servers, &resources, max_clients) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		datacenter_destroy(&dc);
 		return 1;
 	}
 	dc.local_cores = num_cores;
 
+	/*-------CREATE THREADS-------*/
+	//Cria a thread de limpeza das VMs
+	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){
+		fprintf(stderr, "Failed to create cleaner thread.\n");
+		datacenter_destroy(&dc);
+		return 1;
+	}
+
+	//Alocar memória das worker threads
+	pthread_t *workers = malloc(sizeof(pthread_t) * max_clients);
+	if (workers == NULL){
+		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
+		datacenter_destroy(&dc);
+		return 1;
+	}
+
+	//Criar todas as worker threads 
+	for (size_t i = 0; i < max_clients; i++){
+		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
+			fprintf(stderr, "Failed to create worker thread %ld\n", i);
+		}
+	}
 
 	/*-------REGISTER FIFO-------*/
 	unlink(reg_fifo_path_name);
@@ -82,34 +104,13 @@ int main(int argc, char **argv){
 		exit(EXIT_FAILURE);
 	}
 
-
-	//Cria a thread de limpeza das VMs
-	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){
-		fprintf(stderr, "Failed to create cleaner thread.\n");
-		datacenter_destroy(&dc);
-		return 1;
-	}
-
-	//Alocar memória das worker threads
-	pthread_t *workers = malloc(sizeof(pthread_t) * max_clients);
-	if (workers == NULL){
-		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
-		datacenter_destroy(&dc);
-		return 1;
-	}
-
-	//Criar as threads
-	for (size_t i = 0; i < max_clients; i++){
-		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
-			fprintf(stderr, "Failed to create worker thread %ld\n", i);
-		}
-	}
-
-	//Aguardar que as worker threads terminem de processar os ficheiros
+	/*-------WORKER THREADS WORKING-------*/
+	//Aguardar que as worker threads terminem de processar os pedidos dos clientes
 	for (size_t i = 0; i < max_clients; i++){
 		pthread_join(workers[i], NULL);
 	}
 
+	/*-------CLEANING THE MEMORY-------*/
 	//Esperar que todas as VMs terminem e parar a thread de limpeza
 	pthread_mutex_lock(&dc.mutex);
 	while (dc.active_vms > 0)

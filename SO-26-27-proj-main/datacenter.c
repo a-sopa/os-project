@@ -62,13 +62,13 @@ void datacenter_destroy(DataCenter *dc) {
 	pthread_cond_destroy(&dc->all_done);
 }
 
-int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_threads, const char *config_dir){
+int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_threads){
 	if(dc->configured){
 		fprintf(stderr, "Data Center is already configured!\n");
 		return 1;
 	}
 
-	if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 || max_threads == 0 || config_dir == NULL) {
+	if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 || max_threads == 0) {
 		fprintf(stderr, "Invalid configuration values.\n");
 		return 1;
 	}
@@ -88,9 +88,6 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 	}
 
 	dc->max_threads = max_threads;
-	strncpy(dc->config_dir, config_dir, MAX_PATH_SIZE - 1);
-	dc->config_dir[MAX_PATH_SIZE - 1] = '\0';
-
 	dc->num_servers = num_servers;
 	dc->configured = 1;
 
