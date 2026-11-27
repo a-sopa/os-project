@@ -10,6 +10,8 @@
 #include <signal.h>
 #include <errno.h>
 
+//RUN CODE: ./client 1 /tmp/req1 /tmp/resp1 /tmp/reg_fifo
+
 void run_commands(int);
 
 int main(int argc, char **argv){

@@ -9,7 +9,7 @@
 #include "filesystem.h"
 #include "common.h"
 
-typedef struct DataCenter {
+typedef struct {
 	Server *servers;			     // List of Servers.
 	size_t num_servers;              // Number of Servers.
 

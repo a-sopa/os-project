@@ -15,10 +15,10 @@
 #include "filesystem.h"
 #include "common.h"
 
-//RUN CODE: ./cloudIST 4 64 500 32 5 ./config_files 4
+//RUN CODE: ./cloudIST 4 64 500 32 4 2 /tmp/reg_fifo
 
 int main(int argc, char **argv){
-	DataCenter dc;
+	DataCenter dc = {0};
 	datacenter_init(&dc);
 	pthread_t cleaner;
 
@@ -99,10 +99,12 @@ int main(int argc, char **argv){
 	Registration registration;
 	int result = read_all(rf, &registration, sizeof(registration));
 
-	if (result == 1){
+	if (result == -1){
 		perror("Error: Reading register fifo");
 		exit(EXIT_FAILURE);
 	}
+
+	printf("%d %s %s %u", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
 
 	/*-------WORKER THREADS WORKING-------*/
 	//Aguardar que as worker threads terminem de processar os pedidos dos clientes

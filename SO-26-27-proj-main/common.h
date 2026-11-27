@@ -26,7 +26,7 @@ typedef enum {
 
 typedef struct Server Server;
 
-typedef struct VM {
+typedef struct {
   char id[MAX_VM_ID_STRING]; // VM id. eg: "R1_V1_1"
   VMType *type;   // VM type.
   Server *server; // Server where the VM is placed.
