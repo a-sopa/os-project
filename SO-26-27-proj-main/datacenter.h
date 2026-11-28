@@ -38,6 +38,15 @@ typedef struct {
 	pthread_cond_t all_done;    //Sinaliza quando a ultima VM ativa termina
 	int shutting_down;          //Pede a thread de limpeza para terminar
 
+	Registration *cp_buffer;		//Buffer Produtor-Consumidor
+	size_t reg_head;
+	size_t reg_tail;
+	size_t reg_capacity;
+	size_t reg_count; 
+	pthread_mutex_t reg_mutex;		
+	pthread_cond_t reg_not_empty;
+	pthread_cond_t reg_not_full;
+
 } DataCenter;
 
 /**

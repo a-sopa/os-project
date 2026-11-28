@@ -415,18 +415,18 @@ void *vm_worker_thread(void *arg){
 		struct dirent *file_entry = NULL;
 
 		//Obter o próximo ficheiro da fila
-		pthread_mutex_lock(&dc->mutex);
+		// pthread_mutex_lock(&dc->mutex);
 
-		if (dc->next_conf_index < dc ->num_conf_files){
-			file_entry = dc->fileList[dc->next_conf_index];
-			dc->next_conf_index++;
-		}
+		// if (dc->next_conf_index < dc ->num_conf_files){
+		// 	file_entry = dc->fileList[dc->next_conf_index];
+		// 	dc->next_conf_index++;
+		// }
 
-		pthread_mutex_unlock(&dc->mutex);
+		// pthread_mutex_unlock(&dc->mutex);
 
-		if (file_entry == NULL){
-			break; //Não há ficheiros a processar
-		}
+		// if (file_entry == NULL){
+		// 	break; //Não há ficheiros a processar
+		// }
 
 		//Criar o path e abrir o ficheiro
 		char filepath[MAX_PATH_SIZE_WORKER_THREAD];

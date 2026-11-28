@@ -106,14 +106,29 @@ int main(int argc, char **argv){
 			exit(EXIT_FAILURE);
 		}
 
-		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.receiver_pipe_name, registration.client_id);
+		pthread_mutex_lock(&dc.reg_mutex);
+
+		while(dc.reg_count == dc.reg_capacity){ //The buffer is full
+			pthread_cond_wait(&dc.reg_not_full, &dc.reg_mutex); 
+		}
+
+		dc.cp_buffer[dc.reg_tail] = registration; //Save the registration in the buffer
+
+		dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity;
+		dc.reg_count++; 
+
+		pthread_cond_signal(&dc.reg_not_empty);
+		pthread_mutex_unlock(&dc.reg_mutex);
+
+		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
 	}
+
 	/*-------WORKER THREADS WORKING-------*/
 	//Aguardar que as worker threads terminem de processar os pedidos dos clientes
 	for (size_t i = 0; i < max_clients; i++){
 		pthread_join(workers[i], NULL);
 	}
-
+	
 	/*-------CLEANING THE MEMORY-------*/
 	//Esperar que todas as VMs terminem e parar a thread de limpeza
 	pthread_mutex_lock(&dc.mutex);

@@ -45,6 +45,38 @@ void datacenter_init(DataCenter *dc) {
 		return;
 	}
 
+	if (pthread_mutex_init(&dc->reg_mutex, NULL) != 0){
+		perror("Erro ao inicializar mutex de registo");
+		pthread_rwlock_destroy(&dc->rw_lock);
+		pthread_mutex_destroy(&dc->mutex);
+		pthread_mutex_destroy(&dc->reg_mutex);
+		pthread_cond_destroy(&dc->cond);
+		return;
+	}
+
+	if (pthread_cond_init(&dc->reg_not_empty, NULL) != 0){
+		perror("Erro ao inicializar variável de condição de registo");
+		pthread_rwlock_destroy(&dc->rw_lock);
+		pthread_mutex_destroy(&dc->mutex);
+		pthread_mutex_destroy(&dc->reg_mutex);
+		pthread_cond_destroy(&dc->cond);
+		pthread_cond_destroy(&dc->reg_not_empty);
+	}
+
+	if (pthread_cond_init(&dc->reg_not_full, NULL) != 0){
+		perror("Erro ao inicializar variável de condição de registo");
+		pthread_rwlock_destroy(&dc->rw_lock);
+		pthread_mutex_destroy(&dc->mutex);
+		pthread_mutex_destroy(&dc->reg_mutex);
+		pthread_cond_destroy(&dc->cond);
+		pthread_cond_destroy(&dc->reg_not_empty);
+		pthread_cond_destroy(&dc->reg_not_full);
+	}
+
+	dc->reg_head = 0;
+	dc->reg_tail = 0;
+	dc->reg_count = 0;
+
 	dc->shutting_down = 0;
 }
 
@@ -62,13 +94,13 @@ void datacenter_destroy(DataCenter *dc) {
 	pthread_cond_destroy(&dc->all_done);
 }
 
-int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_threads){
+int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_clients){
 	if(dc->configured){
 		fprintf(stderr, "Data Center is already configured!\n");
 		return 1;
 	}
 
-	if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 || max_threads == 0) {
+	if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 || max_clients == 0) {
 		fprintf(stderr, "Invalid configuration values.\n");
 		return 1;
 	}
@@ -87,8 +119,12 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 		dc->servers[i].num_hosted_vms = 0;
 	}
 
-	dc->max_threads = max_threads;
+	dc->max_threads = max_clients;
 	dc->num_servers = num_servers;
+
+	dc->cp_buffer = malloc(sizeof(Registration) * max_clients);
+	dc->reg_capacity = max_clients;
+
 	dc->configured = 1;
 
 	return 0;

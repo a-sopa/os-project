@@ -64,7 +64,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     Registration registration = {0};
     registration.opcode = 1;
     snprintf(registration.request_pipe_name, sizeof(registration.request_pipe_name), "%s", req_pipe_path);
-    snprintf(registration.receiver_pipe_name, sizeof(registration.receiver_pipe_name), "%s", resp_pipe_path);
+    snprintf(registration.response_pipe_name, sizeof(registration.response_pipe_name), "%s", resp_pipe_path);
     registration.client_id = client_id;
     
     //Write the registration parameters in registration fifo
@@ -87,6 +87,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
         return EXIT_FAILURE;
     }
 
+    /*--------READ RESPONSE FIFOS--------*/
     Specs specs;
     if (read_all(response_rx, &specs, sizeof(specs)) == -1){
         perror("ERROR: Couldn't read from response pipe");
@@ -99,7 +100,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     size_t disk = specs.disk;
     double cpus = specs.cpus;
 
-    printf("%ld %ld %ld %f", num_servers, ram, disk, cpus);
+    printf("%ld %ld %ld %f", num_servers, ram, disk, cpus); //TESTE
 
     //Print server's specifications to stdout
     pretty_print_cloud_specs(num_servers, ram, disk, cpus);

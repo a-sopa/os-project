@@ -75,7 +75,7 @@ typedef struct Reservation {
 typedef struct __attribute__((packed)){
     char opcode;
     char request_pipe_name[MAX_STRING_SIZE];
-    char receiver_pipe_name[MAX_STRING_SIZE];
+    char response_pipe_name[MAX_STRING_SIZE];
     unsigned int client_id;
 } Registration;
 
