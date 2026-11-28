@@ -17,6 +17,7 @@ typedef enum {
   NOOP = 7
 } Opcode;
 
+void handle_client(DataCenter *dc, Registration *reg);
 
 /// Connects to an CloudIst server.
 /// @param req_pipe_path Path to the name pipe to be created for requests.

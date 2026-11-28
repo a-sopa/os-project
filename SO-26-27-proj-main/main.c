@@ -14,6 +14,7 @@
 #include "datacenter_utils.h"
 #include "filesystem.h"
 #include "common.h"
+#include "api.h"
 
 //RUN CODE: ./cloudIST 4 64 500 32 4 2 /tmp/reg_fifo
 
@@ -106,21 +107,23 @@ int main(int argc, char **argv){
 			exit(EXIT_FAILURE);
 		}
 
-		pthread_mutex_lock(&dc.reg_mutex);
+		// pthread_mutex_lock(&dc.reg_mutex);
 
-		while(dc.reg_count == dc.reg_capacity){ //The buffer is full
-			pthread_cond_wait(&dc.reg_not_full, &dc.reg_mutex); 
-		}
+		// while(dc.reg_count == dc.reg_capacity){ //The buffer is full
+		// 	pthread_cond_wait(&dc.reg_not_full, &dc.reg_mutex); //Wait
+		// }
 
-		dc.cp_buffer[dc.reg_tail] = registration; //Save the registration in the buffer
+		// dc.cp_buffer[dc.reg_tail] = registration; //Save the registration in the buffer
 
-		dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity;
-		dc.reg_count++; 
+		// dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity; //Increase the index in the circular array
+		// dc.reg_count++; //Increase the register counter
 
-		pthread_cond_signal(&dc.reg_not_empty);
-		pthread_mutex_unlock(&dc.reg_mutex);
+		// pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty
+		// pthread_mutex_unlock(&dc.reg_mutex);
 
 		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
+		
+		handle_client(&dc, &registration);
 	}
 
 	/*-------WORKER THREADS WORKING-------*/

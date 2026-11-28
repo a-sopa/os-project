@@ -412,32 +412,25 @@ void *vm_worker_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
 
 	while(1){
-		struct dirent *file_entry = NULL;
-
-		//Obter o próximo ficheiro da fila
-		// pthread_mutex_lock(&dc->mutex);
-
-		// if (dc->next_conf_index < dc ->num_conf_files){
-		// 	file_entry = dc->fileList[dc->next_conf_index];
-		// 	dc->next_conf_index++;
-		// }
-
-		// pthread_mutex_unlock(&dc->mutex);
-
-		// if (file_entry == NULL){
-		// 	break; //Não há ficheiros a processar
-		// }
-
-		//Criar o path e abrir o ficheiro
-		char filepath[MAX_PATH_SIZE_WORKER_THREAD];
-		snprintf(filepath, sizeof(filepath), "%s/%s", dc->config_dir, file_entry->d_name);
-
-		int fd = open(filepath, O_RDONLY);
-		if (fd < 0){
-			print_locked(dc, stderr, "Erro ao abrir ficheiro .conf\n");
-			continue;
+		/*------GET REGISTRATION DETAILS------*/
+		pthread_mutex_lock(&dc->reg_mutex);
+		while (dc->reg_count == 0 && !dc->shutting_down){ //In case the datacenter registers are empty
+			pthread_cond_wait(&dc->reg_not_empty, &dc->reg_mutex);
 		}
 
+		if (dc->shutting_down && dc->reg_count == 0){ //In case the datacenter is turning off and there are no register requests
+			pthread_mutex_unlock(&dc->reg_mutex); 
+			break;
+		}
+
+		//Registration reg = dc->cp_buffer[dc->reg_head]; //Get the Registration
+		dc->reg_head = (dc->reg_head + 1) % dc->reg_capacity;
+		dc->reg_count--;
+
+		pthread_cond_signal(&dc->reg_not_full); //Signal that there is a free space in the buffer
+		pthread_mutex_unlock(&dc->reg_mutex);
+
+		int fd = 0;
 		//Execução dos comandos
 		int file_finished = 0;
 		while(!file_finished){
