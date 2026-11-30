@@ -467,6 +467,19 @@ void handle_client(DataCenter *dc, Registration *reg){
 				(void)input_res;
 				break;
 			case 5: //run
+				char res_id[MAX_STRING_SIZE];
+
+				if(read_all(req_rx, res_id, sizeof(res_id)) <= 0) {
+					session_running = 0;
+					break;
+				}
+				result = 1;
+				if(datacenter_execute(dc, res_id) == 0) {
+					result = 0;
+				}
+				if (write_all(resp_tx, &result, sizeof(result)) == -1){
+					session_running = 0;
+				}
 				break;
 			case 6: //list
 				break;

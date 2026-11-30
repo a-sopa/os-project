@@ -157,17 +157,53 @@ int cloudIst_define(VMType vm_type) {
 }
 
 int cloudIst_reserve(Reservation reservation) {
-	(void) reservation;
-	//TODO: send reserve command to the server (through the request pipe) and wait for the response (through the response pipe)
-	printf("Implement me pls\n");
-	return 0;
+	char opcode = 4;
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1) {
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	}
+	if (write_all(req_tx, &reservation, sizeof(reservation)) == -1) {
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	}
+
+	char result;
+	if (read_all(resp_rx, &result, sizeof(result)) <= 0) {
+		return 1;
+	}
+
+	if (result == 0) {
+		return 0;
+	}
+	
+	return 1;
 }
 
 int cloudIst_run(char *reservation_id) {
-	(void) reservation_id;
-	//TODO: send run/arranca command to the server (through the request pipe) and wait for the response (through the response pipe)
-	printf("Implement me pls\n");
-	return 0;
+	char opcode = 5;
+
+	char id[MAX_STRING_SIZE] = {0};
+	snprintf(id, sizeof(id), "%s", reservation_id);
+
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1) {
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	}
+
+	if (write_all(req_tx, &id, sizeof(id)) == -1) {
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	}
+	char result;
+	if (read_all(resp_rx, &result, sizeof(result)) <= 0) {
+		return 1;
+	}
+
+	if (result == 0) {
+		return 0;
+	}
+	
+	return 1;
 }
 
 int cloudIst_list_vms() {
