@@ -424,9 +424,9 @@ void handle_client(DataCenter *dc, Registration *reg){
 	Specs specs = {0};
 	specs.result = 0;
 	specs.num_servers = dc->num_servers;
-	specs.ram = dc->servers[0].total.ram;
-	specs.disk = dc->servers[0].total.disk;
-	specs.cpus = dc->servers[0].total.cpu;
+	specs.resources.ram = dc->servers[0].total.ram;
+	specs.resources.disk = dc->servers[0].total.disk;
+	specs.resources.cpu = dc->servers[0].total.cpu;
 	
 	if (write_all(resp_tx, &specs, sizeof(specs)) <= 0){
 		perror("ERROR: Couldn't write on the response pipe");
@@ -442,8 +442,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 			case 3: //define
 				//Read the input from the pipe
-				VMType input;
-				if (read_all(req_rx, &input, sizeof(input)) <= 0){
+				VMType input_def;
+				if (read_all(req_rx, &input_def, sizeof(input_def)) <= 0){
 					perror("ERROR: Couldn't read the request pipe (Operation: 3)");
 					session_running = 0;
 					break;
@@ -451,7 +451,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 
 				//Define the VM
 				char result = 0;
-				if (datacenter_define_VM(dc, &input)){
+				if (datacenter_define_VM(dc, &input_def)){
 					result = 1;
 				}
 				
@@ -463,6 +463,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 				
 				break;
 			case 4: //reserve
+				Reservation input_res;
+				(void)input_res;
 				break;
 			case 5: //run
 				break;

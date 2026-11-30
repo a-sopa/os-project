@@ -105,11 +105,11 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
 	//Fill the attributes
 	size_t num_servers = specs.num_servers;
-	size_t ram = specs.ram;
-	size_t disk = specs.disk;
-	double cpus = specs.cpus;
+	size_t ram = specs.resources.ram;
+	size_t disk = specs.resources.disk;
+	double cpus = specs.resources.cpu;
 
-	printf("%ld %ld %ld %f\n", num_servers, ram, disk, cpus); //TESTE
+	printf("%ld %ld %ld %2.f\n", num_servers, ram, disk, cpus); //TESTE
 
 	//Print server's specifications to stdout
 	pretty_print_cloud_specs(num_servers, ram, disk, cpus);
@@ -132,10 +132,28 @@ int cloudIst_disconnect(){
 }
 
 int cloudIst_define(VMType vm_type) {
-	(void) vm_type;
-	//TODO: send define command to the server (through the request pipe) and wait for the response (through the response pipe)
-	printf("Implement me pls\n");
-	return 0;
+	char opcode = 3;
+
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1){ //Write the opcode in the request fifo
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	} 
+
+	if (write_all(req_tx, &vm_type, sizeof(vm_type)) == -1){ //Write the remaining of the arguments
+		perror("ERROR: Couldn't write in the request pipe");
+		return EXIT_FAILURE;
+	} 
+
+	char result;
+	if (read_all(resp_rx, &result, sizeof(result)) <= 0){
+		return 1;
+	}
+
+	if (result == 0){
+		return 0;
+	}
+	
+	return 1;
 }
 
 int cloudIst_reserve(Reservation reservation) {

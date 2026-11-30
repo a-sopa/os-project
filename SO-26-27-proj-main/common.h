@@ -82,9 +82,7 @@ typedef struct __attribute__((packed)){
 typedef struct __attribute__((packed)){
     char result;
     size_t num_servers;
-    size_t ram;
-    size_t disk;
-    double cpus;
+    Resources resources;
 } Specs;
 
 #endif // COMMON_H
