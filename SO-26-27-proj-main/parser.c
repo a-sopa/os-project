@@ -253,7 +253,7 @@ static Command char_to_command(char ch){
 }
 
 static int command_has_arguments(Command command){
-  return command != CMD_LIST && command != CMD_HELP;
+  return command != CMD_LIST && command != CMD_HELP && command != EOC;
 }
 
 /**

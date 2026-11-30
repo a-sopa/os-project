@@ -441,17 +441,25 @@ void handle_client(DataCenter *dc, Registration *reg){
 				session_running = 0;
 				break;
 			case 3: //define
+				//Read the input from the pipe
 				VMType input;
 				if (read_all(req_rx, &input, sizeof(input)) <= 0){
-					perror("ERROR: Couldn't read the request pipe (Opcode 3)");
+					perror("ERROR: Couldn't read the request pipe (Operation: 3)");
 					session_running = 0;
 					break;
 				}
-				char result = 0;	
+
+				//Define the VM
+				char result = 0;
 				if (datacenter_define_VM(dc, &input)){
 					result = 1;
 				}
-				write_all(resp_tx, &result, sizeof(result));
+				
+				//Write the result in the response pipe
+				if (write_all(resp_tx, &result, sizeof(result)) == -1){
+					perror("ERROR: Couldn't write on the response pipe (Operation: 3)");
+					break;
+				}
 				
 				break;
 			case 4: //reserve
