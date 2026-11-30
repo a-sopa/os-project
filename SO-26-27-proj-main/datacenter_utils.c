@@ -1,3 +1,4 @@
+#include "datacenter.h"
 #include "datacenter_utils.h"
 #include "constants.h"
 #include "parser.h"
@@ -405,6 +406,65 @@ static void print_locked(DataCenter *dc, FILE *stream, const char *msg){
 	pthread_mutex_lock(&dc->mutex);
 	fprintf(stream, "%s", msg);
 	pthread_mutex_unlock(&dc->mutex);
+}
+
+void handle_client(DataCenter *dc, Registration *reg){
+	int req_rx = open(reg->request_pipe_name, O_RDONLY);
+	if (req_rx == -1){
+		perror("ERROR: Couldn't open the request pipe");
+		return;
+	}
+
+	int resp_tx = open(reg->response_pipe_name, O_WRONLY);
+	if (resp_tx == -1){
+		perror("ERROR: Couldn't open the response pipe");
+		return;
+	}
+
+	Specs specs = {0};
+	specs.result = 0;
+	specs.num_servers = dc->num_servers;
+	specs.ram = dc->servers[0].total.ram;
+	specs.disk = dc->servers[0].total.disk;
+	specs.cpus = dc->servers[0].total.cpu;
+	
+	if (write_all(resp_tx, &specs, sizeof(specs)) <= 0){
+		perror("ERROR: Couldn't write on the response pipe");
+		return;
+	}
+
+	int session_running = 1;
+	char opcode;
+	while (session_running && read_all(req_rx, &opcode, sizeof(opcode)) > 0){
+		switch (opcode){
+			case 2: //disconnect
+				session_running = 0;
+				break;
+			case 3: //define
+				VMType input;
+				if (read_all(req_rx, &input, sizeof(input)) <= 0){
+					perror("ERROR: Couldn't read the request pipe (Opcode 3)");
+					session_running = 0;
+					break;
+				}
+				char result = 0;	
+				if (datacenter_define_VM(dc, &input)){
+					result = 1;
+				}
+				write_all(resp_tx, &result, sizeof(result));
+				
+				break;
+			case 4: //reserve
+				break;
+			case 5: //run
+				break;
+			case 6: //list
+				break;
+		}
+	}
+	
+	close(req_rx);
+	close(resp_tx);
 }
 
 

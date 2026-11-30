@@ -12,6 +12,10 @@
 #include "filesystem.h"
 #include "datacenter.h"
 
+static int req_tx = -1;
+static int resp_rx = -1;
+static char request_pipe_path[MAX_PIPE_PATH_LENGTH];
+static char response_pipe_path[MAX_PIPE_PATH_LENGTH];
 
 void pretty_print_cloud_specs(size_t num_servers, size_t ram, size_t disk, double cpus) {
 	printf("╔══════════════════════════════════════════╗\n");
@@ -44,57 +48,6 @@ void print_vm(char * vm_id, char * vm_type_id, size_t server_id, char vm_state) 
 				convert_vm_state_to_string((VMState) vm_state));
 }
 
-void handle_client(DataCenter *dc, Registration *reg){
-	int req_rx = open(reg->request_pipe_name, O_RDONLY);
-	if (req_rx == -1){
-		perror("ERROR: Couldn't open the request pipe");
-		return;
-	}
-
-	int resp_tx = open(reg->response_pipe_name, O_WRONLY);
-	if (resp_tx == -1){
-		perror("ERROR: Couldn't open the response pipe");
-		return;
-	}
-
-	Specs specs = {0};
-	specs.result = 0;
-	specs.num_servers = dc->num_servers;
-	specs.ram = dc->servers[0].total.ram;
-	specs.disk = dc->servers[0].total.disk;
-	specs.cpus = dc->servers[0].total.cpu;
-	
-	if (write_all(resp_tx, &specs, sizeof(specs)) <= 0){
-		perror("ERROR: Couldn't write on the response pipe");
-		return;
-	}
-
-	int session_running = 1;
-	char opcode;
-	while (session_running && read_all(req_rx, &opcode, sizeof(opcode)) > 0){
-		switch (opcode){
-			case 2: //disconnect
-				cloudIst_disconnect();
-				session_running = 0;
-				break;
-			case 3: //define
-				cloudIst_define();
-				break;
-			case 4: //reserve
-				break;
-			case 5: //run
-				break;
-			case 6: //list
-				break;
-		}
-	}
-	
-	close(req_rx);
-	close(resp_tx);
-}
-
-
-
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path, unsigned int client_id) {
 	/*--------CREATING FIFOS--------*/
 	unlink(req_pipe_path);
@@ -118,6 +71,10 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	snprintf(registration.request_pipe_name, sizeof(registration.request_pipe_name), "%s", req_pipe_path);
 	snprintf(registration.response_pipe_name, sizeof(registration.response_pipe_name), "%s", resp_pipe_path);
 	registration.client_id = client_id;
+
+	//Fill the static attributes
+	snprintf(request_pipe_path, sizeof(request_pipe_path), "%s", req_pipe_path);
+	snprintf(response_pipe_path, sizeof(response_pipe_path), "%s", resp_pipe_path);
 	
 	//Write the registration parameters in registration fifo
 	if (write_all(server_rx, &registration, sizeof(registration)) == -1){
@@ -127,21 +84,21 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	close(server_rx);
 
 	/*--------OPEN CLIENT FIFOS--------*/
-	int request_tx = open(req_pipe_path, O_WRONLY); //Open the request pipe to write the request
-	if (request_tx == -1){
+	req_tx = open(req_pipe_path, O_WRONLY); //Open the request pipe to write the request
+	if (req_tx == -1){
 		perror("ERROR: Couldn't open request pipe to write");
 		return EXIT_FAILURE;
 	}
 
-	int response_rx = open(resp_pipe_path, O_RDONLY); //Open the response pipe to read the response
-	if (response_rx == -1){
+	resp_rx = open(resp_pipe_path, O_RDONLY); //Open the response pipe to read the response
+	if (resp_rx == -1){
 		perror("ERROR: Couldn't open the response pipe to read");
 		return EXIT_FAILURE;
 	}
 
 	/*--------READ RESPONSE FIFOS--------*/
 	Specs specs;
-	if (read_all(response_rx, &specs, sizeof(specs)) == -1){
+	if (read_all(resp_rx, &specs, sizeof(specs)) == -1){
 		perror("ERROR: Couldn't read from response pipe");
 		return EXIT_FAILURE;
 	}
@@ -160,9 +117,17 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 }
 
 
-int cloudIst_disconnect(void){
-	//TODO close pipes
-	printf("Implement me pls\n");
+int cloudIst_disconnect(){
+	char opcode = 2;
+
+	write_all(req_tx, &opcode, sizeof(opcode));
+
+	close(req_tx);
+	close(resp_rx);
+
+	unlink(request_pipe_path);
+	unlink(response_pipe_path);
+	
 	return 0;
 }
 

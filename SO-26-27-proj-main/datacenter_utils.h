@@ -126,6 +126,8 @@ int destroy_vm_by_pid(DataCenter *dc, pid_t pid);
  */
 void *vm_cleaner_thread(void *arg);
 
+void handle_client(DataCenter *dc, Registration *reg);
+
 void *vm_worker_thread(void *arg);
 
 /**
