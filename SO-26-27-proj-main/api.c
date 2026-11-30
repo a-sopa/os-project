@@ -11,6 +11,7 @@
 #include "parser.h"
 #include "filesystem.h"
 #include "datacenter.h"
+#include "common.h"
 
 static int req_tx = -1;
 static int resp_rx = -1;
@@ -152,7 +153,7 @@ int cloudIst_define(VMType vm_type) {
 	if (result == 0){
 		return 0;
 	}
-	
+
 	return 1;
 }
 
@@ -207,10 +208,34 @@ int cloudIst_run(char *reservation_id) {
 }
 
 int cloudIst_list_vms() {
-	//TODO: send List command to the server (through the request pipe) and wait for the response (through the response pipe)
-	printf("Implement me pls\n");
+	char opcode = 6;
 
-	//TODO: dont forget to print output to stdout using the format from function print_vm()
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1){
+		perror("ERROR: Couldn't write on the request pipe");
+		return EXIT_FAILURE;
+	}
+
+	PreList pre;
+
+	if (read_all(resp_rx, &pre, sizeof(pre)) <= 0){
+		perror("ERROR: Couldn't read the response pipe");
+		return EXIT_FAILURE;
+	}
+
+	if (pre.result != 0){
+		return 1;
+	}
+
+	ListVM vm_to_list;
+
+	for (size_t i = 0; i < pre.num_vms; i++){
+		if (read_all(resp_rx, &vm_to_list, sizeof(vm_to_list)) <= 0){
+			perror("ERROR: Couldn't read the response pipe");
+			return EXIT_FAILURE;
+		}
+		print_vm(vm_to_list.vm_id, vm_to_list.vm_type_id, vm_to_list.server_id, vm_to_list.vm_state);
+	}
+
 	return 0;
 }
 

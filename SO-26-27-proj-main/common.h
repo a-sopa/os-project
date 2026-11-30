@@ -85,4 +85,17 @@ typedef struct __attribute__((packed)){
     Resources resources;
 } Specs;
 
+typedef struct __attribute__((packed)){
+    char result;
+    size_t num_vms;
+} PreList;
+
+typedef struct __attribute__((packed)){
+    char vm_id[MAX_VM_ID_STRING];
+    char vm_type_id[MAX_STRING_SIZE];
+    int client_id;
+    size_t server_id;
+    char vm_state;
+} ListVM;
+
 #endif // COMMON_H

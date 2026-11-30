@@ -468,15 +468,17 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 			case 5: //run
 				char res_id[MAX_STRING_SIZE];
-
+				//Read the request pipe
 				if(read_all(req_rx, res_id, sizeof(res_id)) <= 0) {
 					session_running = 0;
 					break;
 				}
+
 				result = 1;
-				if(datacenter_execute(dc, res_id) == 0) {
+				if (datacenter_execute(dc, res_id) == 0) { //Execute the programs
 					result = 0;
 				}
+				//Write the result in the response pipe
 				if (write_all(resp_tx, &result, sizeof(result)) == -1){
 					session_running = 0;
 				}
