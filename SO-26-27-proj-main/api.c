@@ -159,13 +159,22 @@ int cloudIst_define(VMType vm_type) {
 
 int cloudIst_reserve(Reservation reservation) {
 	char opcode = 4;
-	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1) {
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1 ||
+		write_all(req_tx, reservation.id, MAX_STRING_SIZE) == -1 ||
+		write_all(req_tx, &reservation.items_count, sizeof(reservation.items_count)) == -1) {
 		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	}
-	if (write_all(req_tx, &reservation, sizeof(reservation)) == -1) {
-		perror("ERROR: Couldn't write in the request pipe");
-		return EXIT_FAILURE;
+
+	for (size_t i = 0; i < reservation.items_count; i++) {
+		ReservationItem *item = &reservation.items[i];
+
+		if (write_all(req_tx, item->vm_type_id, MAX_STRING_SIZE) == -1 ||
+			write_all(req_tx, &item->amount, sizeof(item->amount)) == -1 ||
+			write_all(req_tx, &item->server_id, sizeof(item->server_id)) == -1) {
+			perror("ERROR: Couldn't write in the request pipe");
+			return EXIT_FAILURE;
+		}
 	}
 
 	char result;
