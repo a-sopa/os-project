@@ -484,6 +484,20 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 				break;
 			case 6: //list
+				PreList pre;
+				ListVM vms;
+
+				if (write_all(resp_tx, &pre, sizeof(pre)) <= 0) {
+					perror("ERROR: Couldn't write on the response pipe");
+					return EXIT_FAILURE;
+				}
+
+				for (size_t i = 0; i < pre.num_vms; i++){
+					if (write_all(resp_tx, &vms, sizeof(vms)) <= 0) {
+						perror("ERROR: Couldn't write all the response pipe");
+						return EXIT_FAILURE;
+					}
+				}
 				break;
 		}
 	}
