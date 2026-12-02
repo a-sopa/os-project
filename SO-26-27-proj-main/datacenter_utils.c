@@ -485,7 +485,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 						read_all(req_rx, &item->server_id, sizeof(item->server_id)) <= 0) {
 						perror("ERROR: Couldn't read the request pipe");
 						session_running = 0;
-						return EXIT_FAILURE;
+						break;
 					}
 				}
 
@@ -527,13 +527,13 @@ void handle_client(DataCenter *dc, Registration *reg){
 
 				if (write_all(resp_tx, &pre, sizeof(pre)) <= 0) {
 					perror("ERROR: Couldn't write on the response pipe");
-					return EXIT_FAILURE;
+					break;
 				}
 
 				for (size_t i = 0; i < pre.num_vms; i++){
 					if (write_all(resp_tx, &vms, sizeof(vms)) <= 0) {
 						perror("ERROR: Couldn't write all the response pipe");
-						return EXIT_FAILURE;
+						break;
 					}
 				}
 				break;
