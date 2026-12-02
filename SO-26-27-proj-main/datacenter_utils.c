@@ -526,20 +526,36 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 				break;
 			case 6: //list
-				PreList pre;
-				ListVM vms;
+				PreList pre = {0};
 
+				pthread_rwlock_rdlock(&dc->rw_lock); 
+
+				for (size_t i = 0; i < dc->num_servers; i++) {
+					pre.num_vms += dc->servers[i].num_hosted_vms;
+				}
 				if (write_all(resp_tx, &pre, sizeof(pre)) <= 0) {
 					perror("ERROR: Couldn't write on the response pipe");
-					break;
+					session_running = 0;
 				}
-
-				for (size_t i = 0; i < pre.num_vms; i++){
-					if (write_all(resp_tx, &vms, sizeof(vms)) <= 0) {
-						perror("ERROR: Couldn't write all the response pipe");
-						break;
+				for(size_t i = 0 ; session_running && i < dc->num_servers ; i++) {
+					Server *server = &dc->servers[i];
+					for(size_t j = 0 ; j < server->num_hosted_vms ; j++) {
+						VM *vm = &server->hosted_vms[j];
+						ListVM vms = {0};
+						snprintf(vms.vm_id, sizeof(vms.vm_id), "%s", vm->id);
+						snprintf(vms.vm_type_id, sizeof(vms.vm_type_id), "%s", vm->type->id);
+						vms.client_id = vm->client_id;
+						vms.server_id = vm->server->id;
+						vms.vm_state = (char)vm->state;
+						
+						if (write_all(resp_tx, &vms, sizeof(vms)) <= 0) {
+							perror("ERROR: Couldn't write all the response pipe");
+							session_running = 0;
+							break;
+						}
 					}
 				}
+				pthread_rwlock_unlock(&dc->rw_lock);
 				break;
 		}
 	}
