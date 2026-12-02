@@ -540,7 +540,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 				for(size_t i = 0 ; session_running && i < dc->num_servers ; i++) {
 					Server *server = &dc->servers[i];
 					for(size_t j = 0 ; j < server->num_hosted_vms ; j++) {
-						VM *vm = &server->hosted_vms[j];
+						VM *vm = server->hosted_vms[j];
 						ListVM vms = {0};
 						snprintf(vms.vm_id, sizeof(vms.vm_id), "%s", vm->id);
 						snprintf(vms.vm_type_id, sizeof(vms.vm_type_id), "%s", vm->type->id);
