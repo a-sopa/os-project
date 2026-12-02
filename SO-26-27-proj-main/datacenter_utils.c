@@ -450,21 +450,45 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 
 				//Define the VM
-				char result = 0;
+				char def_result = 0;
 				if (datacenter_define_VM(dc, &input_def)){
-					result = 1;
+					def_result = 1;
 				}
 				
 				//Write the result in the response pipe
-				if (write_all(resp_tx, &result, sizeof(result)) == -1){
+				if (write_all(resp_tx, &def_result, sizeof(def_result)) == -1){
 					perror("ERROR: Couldn't write on the response pipe (Operation: 3)");
 					break;
 				}
 				
 				break;
 			case 4: //reserve
-				Reservation input_res;
-				(void)input_res;
+				Reservation reservation;
+				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
+					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0){
+					perror("ERROR: Couldn't read the request pipe");
+					break;
+				}
+
+				for (size_t i = 0; i < reservation.items_count; i++) {
+					ReservationItem *item = &reservation.items[i];
+
+					if (read_all(req_rx, item->vm_type_id, MAX_STRING_SIZE) <= 0 ||
+						read_all(req_rx, &item->amount, sizeof(item->amount)) <= 0 ||
+						read_all(req_rx, &item->server_id, sizeof(item->server_id)) <= 0) {
+						perror("ERROR: Couldn't read the request pipe");
+						return EXIT_FAILURE;
+					}
+				}
+
+				char res_result = 0;
+				for (size_t i = 0; i < reservation.items_count; i++){
+					reservation ;
+					if (datacenter_reserve(&dc, &reservation))
+				}
+				
+				//if (datacenter_reserve(&dc, &input_res))
+
 				break;
 			case 5: //run
 				char res_id[MAX_STRING_SIZE];
@@ -474,12 +498,12 @@ void handle_client(DataCenter *dc, Registration *reg){
 					break;
 				}
 
-				result = 1;
+				char run_result = 1;
 				if (datacenter_execute(dc, res_id) == 0) { //Execute the programs
-					result = 0;
+					run_result = 0;
 				}
 				//Write the result in the response pipe
-				if (write_all(resp_tx, &result, sizeof(result)) == -1){
+				if (write_all(resp_tx, &run_result, sizeof(run_result)) == -1){
 					session_running = 0;
 				}
 				break;
