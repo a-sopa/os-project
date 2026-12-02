@@ -466,7 +466,14 @@ void handle_client(DataCenter *dc, Registration *reg){
 				Reservation reservation;
 				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
 					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0){
+					
 					perror("ERROR: Couldn't read the request pipe");
+					session_running = 0;
+					break;
+				}
+
+				if (reservation.items_count > MAX_RESERVATIONS_ITEMS){
+					session_running = 0;
 					break;
 				}
 
@@ -477,17 +484,24 @@ void handle_client(DataCenter *dc, Registration *reg){
 						read_all(req_rx, &item->amount, sizeof(item->amount)) <= 0 ||
 						read_all(req_rx, &item->server_id, sizeof(item->server_id)) <= 0) {
 						perror("ERROR: Couldn't read the request pipe");
+						session_running = 0;
 						return EXIT_FAILURE;
 					}
 				}
 
-				char res_result = 0;
-				for (size_t i = 0; i < reservation.items_count; i++){
-					reservation ;
-					if (datacenter_reserve(&dc, &reservation))
+				if (!session_running){
+					break;
 				}
-				
-				//if (datacenter_reserve(&dc, &input_res))
+
+				char res_result = 1;
+				if (datacenter_reserve(dc, &reservation) == 0){
+					res_result = 0;
+				}
+
+				if (write_all(resp_tx, &res_result, sizeof(res_result)) == -1){
+					perror("ERROR: Couldn't write on the response pipe");
+					session_running = 0;
+				}
 
 				break;
 			case 5: //run
