@@ -35,7 +35,7 @@ typedef struct {
   int client_id;  //TODO use this in the List operation
 } VM;
 
-typedef struct Server {
+typedef struct {
     size_t id;             // Server ID (0, 1, 2, ...)
     Resources total;       // Resources that Server has.
     Resources available;   // Resources still available.

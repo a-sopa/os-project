@@ -418,6 +418,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 	int resp_tx = open(reg->response_pipe_name, O_WRONLY);
 	if (resp_tx == -1){
 		perror("ERROR: Couldn't open the response pipe");
+		close(req_rx);
 		return;
 	}
 
@@ -430,6 +431,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 	
 	if (write_all(resp_tx, &specs, sizeof(specs)) <= 0){
 		perror("ERROR: Couldn't write on the response pipe");
+		close(req_rx);
+		close(resp_tx);
 		return;
 	}
 
@@ -458,12 +461,13 @@ void handle_client(DataCenter *dc, Registration *reg){
 				//Write the result in the response pipe
 				if (write_all(resp_tx, &def_result, sizeof(def_result)) == -1){
 					perror("ERROR: Couldn't write on the response pipe (Operation: 3)");
+					session_running = 0;
 					break;
 				}
 				
 				break;
 			case 4: //reserve
-				Reservation reservation;
+				Reservation reservation = {0};
 				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
 					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0){
 					
