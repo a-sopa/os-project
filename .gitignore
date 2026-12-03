@@ -1,3 +1,5 @@
 .DS_STORE
 public-tests/
 *.zip
+SO-26-27-proj-main/client.dSYM
+SO-26-27-proj-main/cloudIST.dSYM

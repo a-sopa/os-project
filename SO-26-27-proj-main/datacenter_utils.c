@@ -402,12 +402,6 @@ void *vm_cleaner_thread(void *arg){
 	return NULL;
 }
 
-static void print_locked(DataCenter *dc, FILE *stream, const char *msg){
-	pthread_mutex_lock(&dc->mutex);
-	fprintf(stream, "%s", msg);
-	pthread_mutex_unlock(&dc->mutex);
-}
-
 void handle_client(DataCenter *dc, Registration *reg){
 	int req_rx = open(reg->request_pipe_name, O_RDONLY);
 	if (req_rx == -1){
@@ -580,118 +574,14 @@ void *vm_worker_thread(void *arg){
 			break;
 		}
 
-		//Registration reg = dc->cp_buffer[dc->reg_head]; //Get the Registration
+		Registration reg = dc->cp_buffer[dc->reg_head]; //Get the Registration
 		dc->reg_head = (dc->reg_head + 1) % dc->reg_capacity;
 		dc->reg_count--;
 
 		pthread_cond_signal(&dc->reg_not_full); //Signal that there is a free space in the buffer
 		pthread_mutex_unlock(&dc->reg_mutex);
 
-		int fd = 0;
-		//Execução dos comandos
-		int file_finished = 0;
-		while(!file_finished){
-			switch (get_next_command(fd)){ //Getting the command line from the file
-				case CMD_DEFINE: {
-					VMType vmtype;
-
-					if (parse_define(fd, &vmtype) != 0) {
-						print_locked(dc, stderr, "Invalid define command. See H (help) for usage.\n");
-						continue;
-					}
-					
-					//Definir as VMs no datacenter 
-					if(datacenter_define_VM(dc, &vmtype) != 0){
-						print_locked(dc, stderr, "Failed to define VM.\n");
-						continue;
-					}
-					print_locked(dc, stdout, "VM successfully defined!\n");
-
-					break;
-				}
-
-				case CMD_RESERVE: {
-					Reservation reservation = {0};
-
-					size_t num_items = parse_reserve(fd, &reservation, MAX_RESERVATIONS_ITEMS);
-
-					if (num_items == 0) {
-						print_locked(dc, stderr, "Invalid reserve command. See H (help) for usage.\n");
-						continue;
-					}
-
-					if (datacenter_reserve(dc, &reservation) != 0) {
-						print_locked(dc, stderr, "Failed to reserve VMs.\n");
-						continue;
-					}
-
-					print_locked(dc, stdout, "Reservation made successfully!\n");
-
-					break;
-				}
-
-				case CMD_EXECUTE:
-					char id[MAX_STRING_SIZE];
-
-					if(parse_execute(fd, id) != 0){
-						print_locked(dc, stderr, "Invalid execute command. See H (help) for usage.\n");
-						continue;
-					}
-
-					if (datacenter_execute(dc, id) != 0) {
-						print_locked(dc, stderr, "Failed to execute reservation.\n");
-						continue;
-					}
-
-					print_locked(dc, stdout, "Finished reservation execution!\n");
-
-					break;
-
-				case CMD_LIST:
-					if (datacenter_list(dc) != 0) {
-						print_locked(dc, stderr, "Failed to list VMs.\n");
-						continue;
-					}
-
-					break;
-
-				case CMD_WAIT:
-					unsigned int delay;
-
-					if(parse_wait(fd, &delay) != 0){
-						print_locked(dc, stderr, "Invalid wait command. See H (help) for usage.\n");
-						continue;
-					}
-
-					datacenter_wait(delay);
-					break;
-
-				case CMD_INVALID:
-					print_locked(dc, stderr, "Invalid Command. See H (help) for usage.\n");
-					break;
-
-				case CMD_HELP:
-					print_locked(dc, stdout,
-						"Spaces between arguments are allowed, but not after command end.\n"
-						"Available commands:\n"
-						" D <VM_TYPE_ID> <INPUT_FOLDER> <EXECUTABLE_PATH> <RAM_NEEDED> <DISK_NEEDED> <VCPU_NEEDED_COUNT>\n"
-						" R <RESERVATION_ID> [<VM_TYPE_ID> <COUNT> <SERVER_ID>]+\n"
-						" A <RESERVATION_ID>\n"
-						" L\n"
-						" E <DELAY_MS>\n"
-						" H\n"
-					);
-					break;
-
-				case CMD_EMPTY:
-					break;
-
-				case EOC:
-					file_finished = 1;
-					break;
-			}
-		}
-	close(fd);
+		handle_client(dc, &reg);
 	}
 	return NULL;
 }

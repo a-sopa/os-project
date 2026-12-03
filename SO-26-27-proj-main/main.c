@@ -107,34 +107,34 @@ int main(int argc, char **argv){
 			exit(EXIT_FAILURE);
 		}
 
-		// pthread_mutex_lock(&dc.reg_mutex);
+		pthread_mutex_lock(&dc.reg_mutex);
 
-		// while(dc.reg_count == dc.reg_capacity){ //The buffer is full
-		// 	pthread_cond_wait(&dc.reg_not_full, &dc.reg_mutex); //Wait
-		// }
+		while(dc.reg_count == dc.reg_capacity){ //The buffer is full
+			pthread_cond_wait(&dc.reg_not_full, &dc.reg_mutex); //Wait
+		}
 
-		// dc.cp_buffer[dc.reg_tail] = registration; //Save the registration in the buffer
+		dc.cp_buffer[dc.reg_tail] = registration; //Save the registration in the buffer
 
-		// dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity; //Increase the index in the circular array
-		// dc.reg_count++; //Increase the register counter
+		dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity; //Increase the index in the circular array
+		dc.reg_count++; //Increase the register counter
 
-		// pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty
-		// pthread_mutex_unlock(&dc.reg_mutex);
+		pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty
+		pthread_mutex_unlock(&dc.reg_mutex);
 
-		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
+		// printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
 		
-		handle_client(&dc, &registration);
+		//handle_client(&dc, &registration);
 	}
 
 	/*-------WORKER THREADS WORKING-------*/
 	//Aguardar que as worker threads terminem de processar os pedidos dos clientes
-	for (size_t i = 0; i < max_clients; i++){
+	/*for (size_t i = 0; i < max_clients; i++){
 		pthread_join(workers[i], NULL);
-	}
+	}*/
 	
 	/*-------CLEANING THE MEMORY-------*/
 	//Esperar que todas as VMs terminem e parar a thread de limpeza
-	pthread_mutex_lock(&dc.mutex);
+	/*pthread_mutex_lock(&dc.mutex);
 	while (dc.active_vms > 0)
 		pthread_cond_wait(&dc.all_done, &dc.mutex);
 
@@ -147,6 +147,6 @@ int main(int argc, char **argv){
 	//Libertar memória
 	free(workers);
 	datacenter_destroy(&dc);
-	
+	*/
 	return 0;
 }
