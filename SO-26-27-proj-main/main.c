@@ -118,35 +118,9 @@ int main(int argc, char **argv){
 		dc.reg_tail = (dc.reg_tail + 1) % dc.reg_capacity; //Increase the index in the circular array
 		dc.reg_count++; //Increase the register counter
 
-		pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty
+		pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty (wakes the worker threads)
 		pthread_mutex_unlock(&dc.reg_mutex);
 
-		// printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
-		
-		//handle_client(&dc, &registration);
+		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
 	}
-
-	/*-------WORKER THREADS WORKING-------*/
-	//Aguardar que as worker threads terminem de processar os pedidos dos clientes
-	/*for (size_t i = 0; i < max_clients; i++){
-		pthread_join(workers[i], NULL);
-	}*/
-	
-	/*-------CLEANING THE MEMORY-------*/
-	//Esperar que todas as VMs terminem e parar a thread de limpeza
-	/*pthread_mutex_lock(&dc.mutex);
-	while (dc.active_vms > 0)
-		pthread_cond_wait(&dc.all_done, &dc.mutex);
-
-	dc.shutting_down = 1;
-	pthread_cond_signal(&dc.cond);
-	pthread_mutex_unlock(&dc.mutex);
-
-	pthread_join(cleaner, NULL);
-
-	//Libertar memória
-	free(workers);
-	datacenter_destroy(&dc);
-	*/
-	return 0;
 }

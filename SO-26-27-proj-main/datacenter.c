@@ -87,6 +87,7 @@ void datacenter_destroy(DataCenter *dc) {
 		}
 	}
 	free(dc->servers);
+	free(dc->cp_buffer);
 
 	pthread_rwlock_destroy(&dc->rw_lock);
 	pthread_mutex_destroy(&dc->mutex);

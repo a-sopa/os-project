@@ -162,7 +162,6 @@ int cloudIst_reserve(Reservation reservation) {
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1 ||
 		write_all(req_tx, reservation.id, MAX_STRING_SIZE) == -1 ||
 		write_all(req_tx, &reservation.items_count, sizeof(reservation.items_count)) == -1) {
-		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	}
 
@@ -172,7 +171,6 @@ int cloudIst_reserve(Reservation reservation) {
 		if (write_all(req_tx, item->vm_type_id, MAX_STRING_SIZE) == -1 ||
 			write_all(req_tx, &item->amount, sizeof(item->amount)) == -1 ||
 			write_all(req_tx, &item->server_id, sizeof(item->server_id)) == -1) {
-			perror("ERROR: Couldn't write in the request pipe");
 			return EXIT_FAILURE;
 		}
 	}
