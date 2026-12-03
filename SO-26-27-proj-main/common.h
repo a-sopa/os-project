@@ -66,6 +66,8 @@ typedef struct Reservation {
     ReservationItem items[MAX_RESERVATIONS_ITEMS];  // List of reservations items 
     size_t items_count;
 
+    int client_id;
+
     VM *vms[MAX_RESERVATION_VMS];                   // List of VMs in this reservation.
     size_t num_vms;                                 // Number of VMs in this reservation.
     size_t running_vms;                           

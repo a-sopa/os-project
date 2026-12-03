@@ -91,6 +91,9 @@ void datacenter_destroy(DataCenter *dc) {
 
 	pthread_rwlock_destroy(&dc->rw_lock);
 	pthread_mutex_destroy(&dc->mutex);
+	pthread_mutex_destroy(&dc->reg_mutex);
+	pthread_cond_destroy(&dc->reg_not_empty);
+	pthread_cond_destroy(&dc->reg_not_full);
 	pthread_cond_destroy(&dc->cond);
 	pthread_cond_destroy(&dc->all_done);
 }
@@ -124,6 +127,11 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 	dc->num_servers = num_servers;
 
 	dc->cp_buffer = malloc(sizeof(Registration) * max_clients);
+	if (dc->cp_buffer == NULL){
+		perror("Failed to allocate memory for servers.\n");
+		return 1;
+	}
+	
 	dc->reg_capacity = max_clients;
 
 	dc->configured = 1;

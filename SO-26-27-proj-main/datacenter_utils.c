@@ -3,6 +3,7 @@
 #include "constants.h"
 #include "parser.h"
 #include "common.h"
+#include "api.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -159,6 +160,7 @@ int reservation_commit(DataCenter *dc, Reservation *reservation){
 				reservation->num_vms + 1
 			);
 
+			new_vm->client_id = reservation->client_id;
 			new_vm->type = item->vm_type;
 			new_vm->server = server;
 			new_vm->state = VM_STATE_RESERVED;
@@ -434,10 +436,11 @@ void handle_client(DataCenter *dc, Registration *reg){
 	char opcode;
 	while (session_running && read_all(req_rx, &opcode, sizeof(opcode)) > 0){
 		switch (opcode){
-			case 2: //disconnect
+			case DISCONNECT:
 				session_running = 0;
 				break;
-			case 3: //define
+
+			case DEFINE:
 				//Read the input from the pipe
 				VMType input_def;
 				if (read_all(req_rx, &input_def, sizeof(input_def)) <= 0){
@@ -460,7 +463,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 				
 				break;
-			case 4: //reserve
+
+			case RESERVE:
 				Reservation reservation = {0};
 				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
 					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0){
@@ -474,6 +478,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 					session_running = 0;
 					break;
 				}
+
+				reservation.client_id = (int)reg->client_id; 
 
 				for (size_t i = 0; i < reservation.items_count; i++) {
 					ReservationItem *item = &reservation.items[i];
@@ -502,7 +508,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 
 				break;
-			case 5: //run
+
+			case EXE:
 				char res_id[MAX_STRING_SIZE];
 				//Read the request pipe
 				if(read_all(req_rx, res_id, sizeof(res_id)) <= 0) {
@@ -519,7 +526,8 @@ void handle_client(DataCenter *dc, Registration *reg){
 					session_running = 0;
 				}
 				break;
-			case 6: //list
+
+			case LIST: 
 				PreList pre = {0};
 
 				pthread_rwlock_rdlock(&dc->rw_lock); 
