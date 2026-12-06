@@ -72,6 +72,8 @@ typedef struct Reservation {
     size_t num_vms;                                 // Number of VMs in this reservation.
     size_t running_vms;                           
     ReservationState state;                         // State of the reservation.
+
+    unsigned int timeout;                           //Timeout for signal
 } Reservation;
 
 typedef struct __attribute__((packed)){

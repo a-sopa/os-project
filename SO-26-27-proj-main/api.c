@@ -161,7 +161,8 @@ int cloudIst_reserve(Reservation reservation) {
 	char opcode = 4;
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1 ||
 		write_all(req_tx, reservation.id, MAX_STRING_SIZE) == -1 ||
-		write_all(req_tx, &reservation.items_count, sizeof(reservation.items_count)) == -1) {
+		write_all(req_tx, &reservation.items_count, sizeof(reservation.items_count)) == -1 ||
+		write_all(req_tx, &reservation.timeout, sizeof(reservation.timeout)) == -1 ) {
 		return EXIT_FAILURE;
 	}
 

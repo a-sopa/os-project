@@ -467,9 +467,9 @@ void handle_client(DataCenter *dc, Registration *reg){
 			case RESERVE:
 				Reservation reservation = {0};
 				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
-					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0){
+					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0 ||
+					read_all(req_rx, &reservation.timeout, sizeof(reservation.timeout)) <= 0){
 					
-					perror("ERROR: Couldn't read the request pipe");
 					session_running = 0;
 					break;
 				}
@@ -487,7 +487,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 					if (read_all(req_rx, item->vm_type_id, MAX_STRING_SIZE) <= 0 ||
 						read_all(req_rx, &item->amount, sizeof(item->amount)) <= 0 ||
 						read_all(req_rx, &item->server_id, sizeof(item->server_id)) <= 0) {
-						perror("ERROR: Couldn't read the request pipe");
+
 						session_running = 0;
 						break;
 					}

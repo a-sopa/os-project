@@ -27,15 +27,15 @@ static int skip_spaces(int fd, char *first){
   char ch;
 
   while (1) {
-    bytes_read = read(fd, &ch, 1);
+	bytes_read = read(fd, &ch, 1);
 
-    if (bytes_read <= 0)
-      return -1;
+	if (bytes_read <= 0)
+	  return -1;
 
-    if (ch != ' '){
-      *first = ch;
-      break;
-    }
+	if (ch != ' '){
+	  *first = ch;
+	  break;
+	}
   }
   return 0;
 }
@@ -58,25 +58,25 @@ static int read_string(int fd, char *buffer, size_t max, char *delimiter){
   size_t i = 0;
 
   if (skip_spaces(fd, &ch) != 0) {
-    return -1;
+	return -1;
   }
 
   while (1) {
-    if (ch == ' ' || ch == '\n') {
-      *delimiter = ch;
-      break;
-    }
+	if (ch == ' ' || ch == '\n') {
+	  *delimiter = ch;
+	  break;
+	}
 
-    if (i >= max - 1) {
-      return -1;
-    }
+	if (i >= max - 1) {
+	  return -1;
+	}
 
-    buffer[i++] = ch;
+	buffer[i++] = ch;
 
-    if (read(fd, &ch, 1) != 1) {
-      *delimiter = '\0';
-      break;
-    }
+	if (read(fd, &ch, 1) != 1) {
+	  *delimiter = '\0';
+	  break;
+	}
   }
 
   buffer[i] = '\0';
@@ -104,29 +104,29 @@ static int read_size_t(int fd, size_t *value, char *delimiter) {
   char ch;
 
   if (skip_spaces(fd, &ch) != 0) {
-    return -1;
+	return -1;
   }
 
   while (1) {
-    if (ch < '0' || ch > '9') {
-      *delimiter = ch;
-      break;
-    }
+	if (ch < '0' || ch > '9') {
+	  *delimiter = ch;
+	  break;
+	}
 
-    if (i >= sizeof(buf) - 1) {
-      return -1;
-    }
+	if (i >= sizeof(buf) - 1) {
+	  return -1;
+	}
 
-    buf[i++] = ch;
+	buf[i++] = ch;
 
-    if (read(fd, &ch, 1) != 1) {
-      *delimiter = '\0';
-      break;
-    }
+	if (read(fd, &ch, 1) != 1) {
+	  *delimiter = '\0';
+	  break;
+	}
   }
 
   if (i == 0) {
-    return -1;
+	return -1;
   }
 
   buf[i] = '\0';
@@ -136,7 +136,7 @@ static int read_size_t(int fd, size_t *value, char *delimiter) {
   unsigned long long tmp = strtoull(buf, &end, 10);
 
   if (errno != 0 || *end != '\0' || tmp > SIZE_MAX) {
-    return -1;
+	return -1;
   }
 
   *value = (size_t)tmp;
@@ -161,7 +161,7 @@ static int read_double(int fd, double *value, char *delimiter){
   char buffer[64];
 
   if (read_string(fd, buffer, sizeof(buffer), delimiter) != 0)
-    return -1;
+	return -1;
 
   errno = 0;
   char *endptr;
@@ -169,7 +169,7 @@ static int read_double(int fd, double *value, char *delimiter){
   *value = strtod(buffer, &endptr);
 
   if (errno != 0 || *endptr != '\0')
-    return -1;
+	return -1;
 
   return 0;
 }
@@ -188,15 +188,15 @@ static int read_double(int fd, double *value, char *delimiter){
  */
 static int parse_resources(int fd, Resources *resources, char *delimiter) {
   if (read_size_t(fd, &resources->ram, delimiter) != 0 || *delimiter != ' ') {
-    return -1;
+	return -1;
   }
 
   if (read_size_t(fd, &resources->disk, delimiter) != 0 || *delimiter != ' ') {
-    return -1;
+	return -1;
   }
 
   if (read_double(fd, &resources->cpu, delimiter) != 0 || resources->cpu <= 0.0) {
-    return -1;
+	return -1;
   }
 
   return 0;
@@ -215,11 +215,11 @@ static void cleanup(int fd, char last_char) {
 
   // Parser consumes delimiters so we do this safe check.
   if(last_char == '\n' || last_char == '\0'){
-    return;
+	return;
   }
 
   while (read(fd, &ch, 1) == 1 && ch != '\n')
-    ;
+	;
 }
 
 /**
@@ -232,23 +232,23 @@ static void cleanup(int fd, char last_char) {
  */
 static Command char_to_command(char ch){
   switch (ch) {
-    case 'D':
-      return CMD_DEFINE;
-    case 'R':
-      return CMD_RESERVE;
-    case 'A':
-      return CMD_EXECUTE;
-    case 'E':
-      return CMD_WAIT;
-    case 'L':
-      return CMD_LIST;
-    case 'H':
-      return CMD_HELP;
-    case 'Q':
-      return EOC;
-    default:
-      printf("%c\n", ch);
-      return CMD_INVALID;
+	case 'D':
+	  return CMD_DEFINE;
+	case 'R':
+	  return CMD_RESERVE;
+	case 'A':
+	  return CMD_EXECUTE;
+	case 'E':
+	  return CMD_WAIT;
+	case 'L':
+	  return CMD_LIST;
+	case 'H':
+	  return CMD_HELP;
+	case 'Q':
+	  return EOC;
+	default:
+	  printf("%c\n", ch);
+	  return CMD_INVALID;
   }
 }
 
@@ -267,7 +267,7 @@ static int command_has_arguments(Command command){
  */
 static int validate_command_delimiter(Command command, char delimiter){
   if (command_has_arguments(command)) {
-    return delimiter == ' ' ? 0 : -1;
+	return delimiter == ' ' ? 0 : -1;
   }
 
   return (delimiter == '\n' || delimiter == '\0') ? 0 : -1;
@@ -278,12 +278,12 @@ int parse_size_t_arg(const char *str, size_t *out) {
   errno = 0;
 
   if (str == NULL || str[0] == '\0' || str[0] == '-')
-    return 1;
+	return 1;
 
   unsigned long long value = strtoull(str, &end, 10);
 
   if (errno != 0 || *end != '\0')
-    return 1;
+	return 1;
 
   *out = (size_t)value;
   return 0;
@@ -296,7 +296,7 @@ int parse_double_arg(const char *str, double *out) {
   double value = strtod(str, &end);
 
   if (errno != 0 || *end != '\0')
-    return 1;
+	return 1;
 
   *out = value;
   return 0;
@@ -307,36 +307,36 @@ Command get_next_command(int fd){
   char delimiter;
 
   if (read(fd, &ch, 1) != 1) {
-    return EOC;
+	return EOC;
   }
 
   if (ch == '#') {
-    cleanup(fd, ch);
-    return CMD_EMPTY;
+	cleanup(fd, ch);
+	return CMD_EMPTY;
   }
 
   if (ch == '\n') {
-    return CMD_EMPTY;
+	return CMD_EMPTY;
   }
 
   Command command = char_to_command(ch);
 
   if (command == CMD_INVALID) {
-    cleanup(fd, ch);
-    return CMD_INVALID;
+	cleanup(fd, ch);
+	return CMD_INVALID;
   }
 
   ssize_t bytes = read(fd, &delimiter, 1);
 
   if (bytes == 0) {
-    delimiter = '\0';
+	delimiter = '\0';
   } else if (bytes < 0) {
-    return CMD_INVALID;
+	return CMD_INVALID;
   }
 
   if (validate_command_delimiter(command, delimiter) != 0) {
-    cleanup(fd, delimiter);
-    return CMD_INVALID;
+	cleanup(fd, delimiter);
+	return CMD_INVALID;
   }
 
   return command;
@@ -348,32 +348,32 @@ int parse_define(int fd, VMType *vm){
 
   // Parse VM id.
   if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
-    cleanup(fd, delimiter);
-    printf("1\n");
-    return 1;
+	cleanup(fd, delimiter);
+	printf("1\n");
+	return 1;
   }
 
   // Parse input folder.
   if(read_string(fd, tmp.input_folder, MAX_PATH_SIZE, &delimiter) != 0 || delimiter != ' '){
-    cleanup(fd, delimiter);
-    printf("2\n");
-    return 1;
+	cleanup(fd, delimiter);
+	printf("2\n");
+	return 1;
   }
 
   // Parse executable file.
   if(read_string(fd, tmp.exec_path, MAX_PATH_SIZE, &delimiter) != 0 || delimiter != ' '){
-    cleanup(fd, delimiter);
-    printf("3\n");
-    return 1;
+	cleanup(fd, delimiter);
+	printf("3\n");
+	return 1;
   }
 
   // Parse VM resourcws.
   if(parse_resources(fd, &tmp.required, &delimiter) != 0 || (delimiter != '\n' && delimiter != '\0')) {
-    cleanup(fd, delimiter);
-    printf("4\n");
-    printf("%c vm_type id: %s; input_folder: %s; exec_path: %s; ram=%zu disk=%zu cpu=%f", 
-        delimiter, tmp.id, tmp.input_folder, tmp.exec_path, tmp.required.ram, tmp.required.disk, tmp.required.cpu);
-    return 1;
+	cleanup(fd, delimiter);
+	printf("4\n");
+	printf("%c vm_type id: %s; input_folder: %s; exec_path: %s; ram=%zu disk=%zu cpu=%f", 
+		delimiter, tmp.id, tmp.input_folder, tmp.exec_path, tmp.required.ram, tmp.required.disk, tmp.required.cpu);
+	return 1;
   }
 
   *vm = tmp;
@@ -381,48 +381,57 @@ int parse_define(int fd, VMType *vm){
 }
 
 size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
-  char delimiter;
-  Reservation tmp = {0};
+	char delimiter;
+	Reservation tmp = {0};
 
-  // Parse reservation id
-  if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
-    cleanup(fd, delimiter);
-    return 0;
-  }
+	// Parse reservation id
+	if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
+		cleanup(fd, delimiter);
+		return 0;
+	}
 
-  // Parse VM type and Number of VMs being reserved pairs.
-  tmp.items_count = 0;
-  while(tmp.items_count < max_pairs){
-    if(read_string(fd, tmp.items[tmp.items_count].vm_type_id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
-      cleanup(fd, delimiter);
-      return 0;
-    }
+	// Parse VM type and Number of VMs being reserved pairs.
+	tmp.items_count = 0;
+	while(tmp.items_count < max_pairs){
+		if(read_string(fd, tmp.items[tmp.items_count].vm_type_id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
+			cleanup(fd, delimiter);
+			return 0;
+		}
 
-    if(read_size_t(fd, &tmp.items[tmp.items_count].amount, &delimiter) != 0){
-      cleanup(fd, delimiter);
-      return 0;
-    }
+		if(read_size_t(fd, &tmp.items[tmp.items_count].amount, &delimiter) != 0){
+			cleanup(fd, delimiter);
+			return 0;
+		}
 
-    if(read_size_t(fd, &tmp.items[tmp.items_count].server_id, &delimiter) != 0){
-      cleanup(fd, delimiter);
-      return 0;
-    }
+		if(read_size_t(fd, &tmp.items[tmp.items_count].server_id, &delimiter) != 0){
+			cleanup(fd, delimiter);
+			return 0;
+		}
 
-    tmp.items_count++;
+		tmp.items_count++;
 
-    // Check if pairs ended.
-    if(delimiter == '\n' || delimiter == '\0'){
-      break;
-    }
-  }
+		// Check if pairs ended.
+		if(delimiter == '\n' || delimiter == '\0'){
+			break;
+		}
+	}
 
-  if (tmp.items_count == max_pairs && delimiter != '\n' && delimiter != '\0') {
-    cleanup(fd, delimiter);
-    return 0;
-  }
+	//Read the Timeout Parameter
+	size_t timeout_temp;
+	if(read_size_t(fd, &timeout_temp, &delimiter) != 0 || delimiter != ' '){
+		cleanup(fd, delimiter);
+		return 0;
+	}
 
-  *reservation = tmp;
-  return reservation->items_count;
+	tmp.timeout = (unsigned int)timeout_temp;
+
+	if (tmp.items_count == max_pairs && delimiter != '\n' && delimiter != '\0') {
+	cleanup(fd, delimiter);
+	return 0;
+	}
+
+	*reservation = tmp;
+	return reservation->items_count;
 }
 
 int parse_execute(int fd, char *id){
@@ -430,8 +439,8 @@ int parse_execute(int fd, char *id){
   char buf[MAX_STRING_SIZE];
 
   if(read_string(fd, buf, MAX_STRING_SIZE, &delimiter) != 0 || (delimiter != '\n' && delimiter != '\0')){
-    cleanup(fd, delimiter);
-    return 1;
+	cleanup(fd, delimiter);
+	return 1;
   }
 
   strncpy(id, buf, MAX_STRING_SIZE);
@@ -443,8 +452,8 @@ int parse_wait(int fd, unsigned int *delay){
   size_t tmp;
 
   if(read_size_t(fd, &tmp, &delimiter) != 0 || (delimiter != '\n' && delimiter != '\0')){
-    cleanup(fd, delimiter);
-    return 1;
+	cleanup(fd, delimiter);
+	return 1;
   }
 
   *delay = (unsigned int)tmp;
@@ -491,32 +500,32 @@ void parse_cmd(int fd, ParsedCommand* cmd) {
 			fprintf(stderr, "Invalid command.\n");
 			break;
 
-    case CMD_HELP:
-      printf(
-        "\nAvailable commands:\n\n"
-        " > D <TIPO_VM> <DIR_INPUTS> <CAMINHO_EXEC> <RAM> <DISCO> <VCPU>\n"
-        "    Define a VM type and its required resources.\n"
-        "\n"
-        " > R <ID_RESERVA> [<TIPO_VM> <QTD> <ID_SERVIDOR>]+\n"
-        "    Reserve one or more VMs on the specified servers.\n"    
-        "\n"
-        " > A <ID_RESERVA>\n"
-        "    Start all VMs belonging to a reservation.\n"
-        "\n"
-        " > L\n"
-        "    List all VMs that are allocated in all the servers that exist in CloudIst.\n"
-        "\n"
-        " > E <MS>\n"
-        "    Wait the specified number of milliseconds.\n"
-        "\n"
-        " > H\n"
-        "    Display this help message.\n"
-        "\n"
-        " > Q\n"
-        "    Disconnect from the server and exit.\n\n"
-    );
-    fflush(stdout);
-    break;
+	case CMD_HELP:
+	  printf(
+		"\nAvailable commands:\n\n"
+		" > D <TIPO_VM> <DIR_INPUTS> <CAMINHO_EXEC> <RAM> <DISCO> <VCPU>\n"
+		"    Define a VM type and its required resources.\n"
+		"\n"
+		" > R <ID_RESERVA> [<TIPO_VM> <QTD> <ID_SERVIDOR>]+\n"
+		"    Reserve one or more VMs on the specified servers.\n"    
+		"\n"
+		" > A <ID_RESERVA>\n"
+		"    Start all VMs belonging to a reservation.\n"
+		"\n"
+		" > L\n"
+		"    List all VMs that are allocated in all the servers that exist in CloudIst.\n"
+		"\n"
+		" > E <MS>\n"
+		"    Wait the specified number of milliseconds.\n"
+		"\n"
+		" > H\n"
+		"    Display this help message.\n"
+		"\n"
+		" > Q\n"
+		"    Disconnect from the server and exit.\n\n"
+	);
+	fflush(stdout);
+	break;
 			
 		case CMD_EMPTY:
 			break;
