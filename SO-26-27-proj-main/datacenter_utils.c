@@ -262,6 +262,19 @@ static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_pe
 	return result;
 }
 
+// Verifica se a VM do pid ainda está a correr
+// Vai ser usado mais tarde para mandar o signal
+static int vm_is_running(DataCenter *dc, pid_t pid){
+	for (size_t i = 0; i < dc->num_reservations; i++){
+		Reservation *res = &dc->reservations[i];
+		for (size_t j = 0; j < res->num_vms; j++){
+			if (res->vms[j]->state == VM_STATE_RUNNING && res->vms[j]->pid == pid)
+				return 1;
+		}
+	}
+	return 0;
+}
+
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 

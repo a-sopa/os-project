@@ -102,4 +102,11 @@ typedef struct __attribute__((packed)){
     char vm_state;
 } ListVM;
 
+typedef struct {
+	DataCenter *dc;
+	pid_t *pids;
+	size_t num_pids;
+	unsigned int timeout;
+} TimeoutInfo;
+
 #endif // COMMON_H
