@@ -275,6 +275,22 @@ static int vm_is_running(DataCenter *dc, pid_t pid){
 	return 0;
 }
 
+// static void signal_running_vms()
+
+void *vm_timeout_thread(void *arg){
+	TimeoutInfo *a = (TimeoutInfo*)arg;
+
+	sleep(a->timeout);
+	signal_running_vms(a, SIGTERM);
+
+	sleep(2);
+	signal_running_vms(a, SIGKILL);
+
+	free(a->pids);
+	free(a);
+	return NULL;
+}
+
 void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 	char vm_dir[MAX_PATH_SIZE];
 
