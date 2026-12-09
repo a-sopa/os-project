@@ -232,7 +232,7 @@ int datacenter_execute(DataCenter *dc, const char *reservation_id) {
 		return 1;
 	}
 
-	if (spawn_all_vms(dc, res, dc->local_cores, dc->servers[0].total.cpu) != 0){
+	if (spawn_all_vms(dc, res) != 0){
 		pthread_rwlock_unlock(&dc->rw_lock);	
 		return 1;
 	}

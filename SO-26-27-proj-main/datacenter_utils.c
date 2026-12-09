@@ -250,17 +250,17 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	dc->num_reservations--;
 }
 
-static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_per_server, size_t num_servers){
-	double limit = 100 * vm_vcpu * (double)local_cores / (cpus_per_server * (double)num_servers);
+// static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_per_server, size_t num_servers){
+// 	double limit = 100 * vm_vcpu * (double)local_cores / (cpus_per_server * (double)num_servers);
 
-	int result = (int)round(limit);
+// 	int result = (int)round(limit);
 
-	//Caso o valor arredondado de cpu limit seja < 1 arredonda
-	if(result < 1)
-		result = 1;
+// 	//Caso o valor arredondado de cpu limit seja < 1 arredonda
+// 	if(result < 1)
+// 		result = 1;
 
-	return result;
-}
+// 	return result;
+// }
 
 // Verifica se a VM do pid ainda está a correr
 // Vai ser usado mais tarde para mandar o signal
@@ -297,12 +297,10 @@ void *vm_timeout_thread(void *arg){
 		signal_running_vms(a, SIGKILL);
 	}
 
-	free(a->pids);
-	free(a);
 	return NULL;
 }
 
-void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
+void spawn_vm_child(const VM *vm, const char *res_id) {
 	char vm_dir[MAX_PATH_SIZE];
 
 	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST-%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obter o path completo
@@ -331,17 +329,15 @@ void spawn_vm_child(const VM *vm, const char *res_id, int cpu_limit) {
 		_exit(EXIT_FAILURE);
 	}
 
-	//Configurar os limites de CPU
-	char cpu_str[16];
-	snprintf(cpu_str, sizeof(cpu_str), "%d", cpu_limit);
+	
 
-	execlp("cpulimit", "cpulimit", "-q", "-f", "-l", cpu_str, "--", vm->type->exec_path, (char*)NULL);
+	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
 
 	perror("execlp error");
 	_exit(127);
 	}
 
-int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double cpus_per_server) {
+int spawn_all_vms(DataCenter *dc, Reservation *res) {
 	for (size_t i = 0; i < res->num_vms; i++) {
 		VM *vm = res->vms[i];
 
@@ -351,9 +347,6 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 			return -1;
 		}
 
-		//Calcular o limite de CPU para a VM
-		int cpu_limit = calculate_cpulimit(vm->type->required.cpu, local_cores, cpus_per_server, dc->num_servers);
-		
 		pid_t pid = fork();
 
 		if(pid < 0) {
@@ -363,7 +356,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res, size_t local_cores, double c
 
 		//Filho transforma-se em VM
 		if(pid == 0) {
-			spawn_vm_child(vm, res->id, cpu_limit);	
+			spawn_vm_child(vm, res->id);	
 		}
 
 		//Pai guarda o pid e marca a VM como em execução
