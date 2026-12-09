@@ -3,6 +3,13 @@
 
 #include "datacenter.h"
 
+typedef struct {
+	DataCenter *dc;
+	pid_t *pids;
+	size_t num_pids;
+	unsigned int timeout;
+} TimeoutInfo;
+
 /**
  * Checks if a VMType with the given id exists.
  * 

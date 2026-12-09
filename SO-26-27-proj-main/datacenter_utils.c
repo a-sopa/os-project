@@ -275,16 +275,27 @@ static int vm_is_running(DataCenter *dc, pid_t pid){
 	return 0;
 }
 
-// static void signal_running_vms()
+static int signal_running_vms(TimeoutInfo *arg, int signal){
+	int killed = 0;
+	pthread_rwlock_rdlock(&arg->dc->rw_lock);
+	for (size_t i = 0; i < arg->num_pids; i++){
+		if (vm_is_running(arg->dc, arg->pids[i])){
+			kill(arg->pids[i], signal);
+			killed++;
+		}
+	}
+	pthread_rwlock_unlock(&arg->dc->rw_lock);
+	return killed;
+}
 
 void *vm_timeout_thread(void *arg){
 	TimeoutInfo *a = (TimeoutInfo*)arg;
 
 	sleep(a->timeout);
-	signal_running_vms(a, SIGTERM);
-
-	sleep(2);
-	signal_running_vms(a, SIGKILL);
+	if (signal_running_vms(a, SIGTERM) > 0){
+		sleep(2);
+		signal_running_vms(a, SIGKILL);
+	}
 
 	free(a->pids);
 	free(a);
