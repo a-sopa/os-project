@@ -338,6 +338,10 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 	}
 
 int spawn_all_vms(DataCenter *dc, Reservation *res) {
+	TimeoutInfo *info = malloc(sizeof(TimeoutInfo));
+	if(info == NULL) {
+		return -1;
+	}
 	for (size_t i = 0; i < res->num_vms; i++) {
 		VM *vm = res->vms[i];
 
@@ -363,6 +367,8 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 		vm->pid = pid;
 		vm->state = VM_STATE_RUNNING;
 
+		info->pids[i] = pid;
+
 		pthread_mutex_lock(&dc->mutex);
 		//Incrementa a quantidade de VMs ativas
 		dc->active_vms++; 
@@ -370,7 +376,16 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 		pthread_cond_signal(&dc->cond);
 		pthread_mutex_unlock(&dc->mutex);
 	}
+	info->dc = dc;
+	info->num_pids = res->num_vms;
+	info->timeout = res->timeout;
 
+	pthread_t timeout_thread;
+	if(pthread_create(&timeout_thread, NULL, vm_timeout_thread, info) != 0) {
+		free(info);
+		return -1;
+	};
+	pthread_detach(timeout_thread);
 	return 0;
 }
 
