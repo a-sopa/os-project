@@ -72,6 +72,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	snprintf(registration.request_pipe_name, sizeof(registration.request_pipe_name), "%s", req_pipe_path);
 	snprintf(registration.response_pipe_name, sizeof(registration.response_pipe_name), "%s", resp_pipe_path);
 	registration.client_id = client_id;
+	registration.client_pid = getpid();
 
 	//Fill the static attributes
 	snprintf(request_pipe_path, sizeof(request_pipe_path), "%s", req_pipe_path);

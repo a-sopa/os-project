@@ -8,6 +8,7 @@ typedef struct {
 	pid_t pids[MAX_RESERVATION_VMS];
 	size_t num_pids;
 	unsigned int timeout;
+	pid_t client_pid;
 } TimeoutInfo;
 
 /**

@@ -74,6 +74,7 @@ typedef struct Reservation {
     ReservationState state;                         // State of the reservation.
 
     unsigned int timeout;                           //Timeout for signal
+    unsigned int client_pid;
 } Reservation;
 
 typedef struct __attribute__((packed)){
@@ -81,6 +82,7 @@ typedef struct __attribute__((packed)){
     char request_pipe_name[MAX_STRING_SIZE];
     char response_pipe_name[MAX_STRING_SIZE];
     unsigned int client_id;
+    pid_t client_pid;
 } Registration;
 
 typedef struct __attribute__((packed)){

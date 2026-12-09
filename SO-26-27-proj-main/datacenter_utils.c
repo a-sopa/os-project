@@ -295,6 +295,7 @@ void *vm_timeout_thread(void *arg){
 	if (signal_running_vms(a, SIGTERM) > 0){
 		sleep(2);
 		signal_running_vms(a, SIGKILL);
+		signal(a->client_pid, SIGUSR1);
 	}
 
 	return NULL;
@@ -328,8 +329,6 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		perror("setrlimit error");
 		_exit(EXIT_FAILURE);
 	}
-
-	
 
 	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
 
@@ -379,6 +378,8 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 	info->dc = dc;
 	info->num_pids = res->num_vms;
 	info->timeout = res->timeout;
+	info->client_pid = res->client_pid;
+
 
 	pthread_t timeout_thread;
 	if(pthread_create(&timeout_thread, NULL, vm_timeout_thread, info) != 0) {
@@ -528,6 +529,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 
 				reservation.client_id = (int)reg->client_id; 
+				reservation.client_pid = reg->client_pid;
 
 				for (size_t i = 0; i < reservation.items_count; i++) {
 					ReservationItem *item = &reservation.items[i];

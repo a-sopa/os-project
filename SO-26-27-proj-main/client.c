@@ -12,6 +12,14 @@
 
 //RUN CODE: ./client 1 /tmp/req1 /tmp/resp1 /tmp/reg_fifo
 
+static int timed_out = 0;
+
+static void user_signal_handler(int signal){
+    if (signal == SIGUSR1){
+        timed_out = 1;
+    }
+}
+
 void run_commands(int);
 
 int main(int argc, char **argv){
@@ -93,6 +101,10 @@ void run_commands(int fd) {
         if (send_command(&cmd)) {
            //EOC and CMD_INVALID should not be passed to send_command
            break;
+        }
+
+        if (timed_out){
+            fprintf(stderr, "ERROR: Timeout limit exceeded.");
         }
     }
 }
