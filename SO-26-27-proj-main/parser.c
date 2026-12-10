@@ -383,8 +383,6 @@ int parse_define(int fd, VMType *vm){
 size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 	char delimiter = ' ';
 	Reservation tmp = {0};
-	char timeout_checker[MAX_STRING_SIZE];
-	int has_timeout = 0;
 
 	// Parse reservation id
 	if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
@@ -392,31 +390,27 @@ size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 		return 0;
 	}
 
+	size_t timeout_tmp;
+	// Parse timeout 
+	if (read_size_t(fd, timeout_tmp, &delimiter) != 0 || delimiter != ' '){
+		cleanup(fd, delimiter);
+		return 0;
+	}
+	tmp.timeout = (unsigned int)timeout_tmp;
+
 	// Parse VM type and Number of VMs being reserved pairs.
-	while(tmp.items_count <= max_pairs){
-		if(read_string(fd, timeout_checker, MAX_STRING_SIZE, &delimiter) != 0){
+	while(tmp.items_count < max_pairs){
+		if (read_string(fd, tmp.items[tmp.items_count].vm_type, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
 			cleanup(fd, delimiter);
 			return 0;
 		}
 
-		if(tmp.items_count > 0 && (delimiter == '\n' || delimiter == '\0')) {
-			has_timeout = 1;
-			break;
-		}
-		
-		if(delimiter != ' ' || tmp.items_count == max_pairs) {
-			cleanup(fd, delimiter);
-			return 0;
-		}
-		ReservationItem *item = &tmp.items[tmp.items_count];
-		snprintf(item->vm_type_id, sizeof(item->vm_type_id), "%s", timeout_checker);
-
-		if(read_size_t(fd, &item->amount, &delimiter) != 0 || delimiter != ' '){
+		if(read_size_t(fd, tmp.items[tmp.items_count].amount, &delimiter) != 0 || delimiter != ' '){
 			cleanup(fd, delimiter);
 			return 0;
 		}
 
-		if(read_size_t(fd, &item->server_id, &delimiter) != 0 || delimiter != ' '){
+		if(read_size_t(fd, tmp.items[tmp.items_count].server_id, &delimiter) != 0){
 			cleanup(fd, delimiter);
 			return 0;
 		}
@@ -429,21 +423,6 @@ size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 		}
 	}
 
-  if(has_timeout){
-    size_t len = strlen(timeout_checker);
-    if(len == 0 || len > 9){
-      return 0;
-    }
-    for(size_t i = 0; i < len; i++){
-      if(timeout_checker[i] < '0' || timeout_checker[i] > '9'){
-        return 0;
-      }
-    }
-    tmp.timeout = (unsigned int)atoi(timeout_checker);
-  }
-  else{
-    return 0;
-  }
 	*reservation = tmp;
 	return reservation->items_count;
 }

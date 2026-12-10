@@ -356,6 +356,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 
 		if(pid < 0) {
 			perror("fork error");
+			free(info);
 			return -1;
 		}
 
