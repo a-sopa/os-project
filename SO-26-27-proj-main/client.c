@@ -61,6 +61,7 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    //When SIGUSR1 is received run the handler
     if (signal(SIGUSR1, user_signal_handler) == SIG_ERR) {
         perror("ERROR: client signal error");
         return 1;
