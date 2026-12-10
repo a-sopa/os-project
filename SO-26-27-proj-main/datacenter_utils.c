@@ -334,9 +334,9 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 	signal(SIGPIPE, SIG_DFL);
 	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
 
-	perror("execlp error");
+	perror("execl error");
 	_exit(127);
-	}
+}
 
 int spawn_all_vms(DataCenter *dc, Reservation *res) {
 	TimeoutInfo *info = malloc(sizeof(TimeoutInfo));
