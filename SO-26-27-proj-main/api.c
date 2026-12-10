@@ -80,7 +80,6 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	
 	//Write the registration parameters in registration fifo
 	if (write_all(server_rx, &registration, sizeof(registration)) == -1){
-		perror("Error: Couldn't write in registration fifo");
 		return EXIT_FAILURE;
 	}
 	close(server_rx);
@@ -101,7 +100,6 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	/*--------READ RESPONSE FIFOS--------*/
 	Specs specs;
 	if (read_all(resp_rx, &specs, sizeof(specs)) <= 0){
-		perror("ERROR: Couldn't read from response pipe");
 		return EXIT_FAILURE;
 	}
 
@@ -122,7 +120,9 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 int cloudIst_disconnect(){
 	char opcode = 2;
 
-	write_all(req_tx, &opcode, sizeof(opcode));
+	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1){
+		return EXIT_FAILURE;
+	}
 
 	close(req_tx);
 	close(resp_rx);
@@ -137,12 +137,10 @@ int cloudIst_define(VMType vm_type) {
 	char opcode = 3;
 
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1){ //Write the opcode in the request fifo
-		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	} 
 
 	if (write_all(req_tx, &vm_type, sizeof(vm_type)) == -1){ //Write the remaining of the arguments
-		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	} 
 
@@ -196,12 +194,10 @@ int cloudIst_run(char *reservation_id) {
 	snprintf(id, sizeof(id), "%s", reservation_id);
 
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1) {
-		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	}
 
 	if (write_all(req_tx, &id, sizeof(id)) == -1) {
-		perror("ERROR: Couldn't write in the request pipe");
 		return EXIT_FAILURE;
 	}
 	char result;
@@ -220,14 +216,12 @@ int cloudIst_list_vms() {
 	char opcode = 6;
 
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1){
-		perror("ERROR: Couldn't write on the request pipe");
 		return EXIT_FAILURE;
 	}
 
 	PreList pre;
 
 	if (read_all(resp_rx, &pre, sizeof(pre)) <= 0){
-		perror("ERROR: Couldn't read the response pipe");
 		return EXIT_FAILURE;
 	}
 
@@ -239,7 +233,6 @@ int cloudIst_list_vms() {
 
 	for (size_t i = 0; i < pre.num_vms; i++){
 		if (read_all(resp_rx, &vm_to_list, sizeof(vm_to_list)) <= 0){
-			perror("ERROR: Couldn't read the response pipe");
 			return EXIT_FAILURE;
 		}
 		print_vm(vm_to_list.vm_id, vm_to_list.vm_type_id, vm_to_list.server_id, vm_to_list.vm_state);

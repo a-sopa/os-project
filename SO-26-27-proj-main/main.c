@@ -109,7 +109,6 @@ int main(int argc, char **argv){
 	Registration registration;
 	while (1){
 		if (read_all(rf, &registration, sizeof(registration)) == -1){
-			perror("Error: Reading register fifo");
 			exit(EXIT_FAILURE);
 		}
 

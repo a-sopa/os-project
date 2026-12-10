@@ -352,6 +352,7 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 		//Copiar os ficheiros de entrada para a diretoria de destino
 		if (copy_directory(vm->type->input_folder, res->id, vm->id) != 0){
 			fprintf(stderr, "Erro ao copiar diretoria para VM: %s\n", vm->id);
+			free(info);
 			return -1;
 		}
 
@@ -481,7 +482,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 	specs.resources.cpu = dc->servers[0].total.cpu;
 	
 	if (write_all(resp_tx, &specs, sizeof(specs)) <= 0){
-		perror("ERROR: Couldn't write on the response pipe");
 		close(req_rx);
 		close(resp_tx);
 		return;
@@ -500,7 +500,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 				//Read the input from the pipe
 				VMType input_def;
 				if (read_all(req_rx, &input_def, sizeof(input_def)) <= 0){
-					perror("ERROR: Couldn't read the request pipe (Operation: 3)");
 					session_running = 0;
 					break;
 				}
@@ -513,7 +512,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 				
 				//Write the result in the response pipe
 				if (write_all(resp_tx, &def_result, sizeof(def_result)) == -1){
-					perror("ERROR: Couldn't write on the response pipe (Operation: 3)");
 					session_running = 0;
 					break;
 				}
@@ -561,7 +559,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 
 				if (write_all(resp_tx, &res_result, sizeof(res_result)) == -1){
-					perror("ERROR: Couldn't write on the response pipe");
 					session_running = 0;
 				}
 
@@ -594,7 +591,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 					pre.num_vms += dc->servers[i].num_hosted_vms;
 				}
 				if (write_all(resp_tx, &pre, sizeof(pre)) <= 0) {
-					perror("ERROR: Couldn't write on the response pipe");
 					session_running = 0;
 				}
 				for(size_t i = 0 ; session_running && i < dc->num_servers ; i++) {
@@ -609,7 +605,6 @@ void handle_client(DataCenter *dc, Registration *reg){
 						vms.vm_state = (char)vm->state;
 						
 						if (write_all(resp_tx, &vms, sizeof(vms)) <= 0) {
-							perror("ERROR: Couldn't write all the response pipe");
 							session_running = 0;
 							break;
 						}
