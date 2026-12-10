@@ -61,6 +61,10 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    if (signal(SIGUSR1, user_signal_handler) == SIG_ERR) {
+        perror("ERROR: client signal error");
+        return 1;
+    }
     run_commands(input_fd);
 
     int ret = 0;
@@ -92,6 +96,11 @@ void run_commands(int fd) {
         ParsedCommand cmd = {0};
         parse_cmd(fd, &cmd);
 
+        if (timed_out){
+            fprintf(stderr, "ERROR: Timeout limit exceeded.\n");
+            break;
+        }
+
         if (cmd.type == EOC)
             break;
         
@@ -101,10 +110,6 @@ void run_commands(int fd) {
         if (send_command(&cmd)) {
            //EOC and CMD_INVALID should not be passed to send_command
            break;
-        }
-
-        if (timed_out){
-            fprintf(stderr, "ERROR: Timeout limit exceeded.");
         }
     }
 }

@@ -331,7 +331,10 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		_exit(EXIT_FAILURE);
 	}
 
-	signal(SIGPIPE, SIG_DFL);
+	if (signal(SIGPIPE, SIG_DFL) == SIG_ERR){
+		perror("ERROR: sigpipe signal");
+		_exit(EXIT_FAILURE);
+	}
 	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
 
 	perror("execl error");

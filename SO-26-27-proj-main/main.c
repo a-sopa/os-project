@@ -24,7 +24,10 @@ int main(int argc, char **argv){
 	datacenter_init(&dc);
 	pthread_t cleaner;
 
-	signal(SIGPIPE, SIG_IGN);
+	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR){
+		perror("ERROR: sigpipe error");
+		return 1;
+	}
 
 	if (argc != 8) {
 	fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <max_clients> <reg_fifo_name>\n", argv[0]);
