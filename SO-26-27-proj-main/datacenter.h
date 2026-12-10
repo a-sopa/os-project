@@ -106,6 +106,8 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation);
  */
 int datacenter_list(DataCenter *dc);
 
+void datacenter_remove_pending(DataCenter *dc, int client_id);
+
 /**
  * Executes a reservation, launching the VMs.
  *

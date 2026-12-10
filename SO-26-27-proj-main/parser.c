@@ -383,8 +383,8 @@ int parse_define(int fd, VMType *vm){
 size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 	char delimiter = ' ';
 	Reservation tmp = {0};
-  char timeout_checker[MAX_STRING_SIZE];
-  int has_timeout = 0;
+	char timeout_checker[MAX_STRING_SIZE];
+	int has_timeout = 0;
 
 	// Parse reservation id
 	if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
@@ -393,17 +393,21 @@ size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 	}
 
 	// Parse VM type and Number of VMs being reserved pairs.
-	while(tmp.items_count < max_pairs){
+	while(tmp.items_count <= max_pairs){
 		if(read_string(fd, timeout_checker, MAX_STRING_SIZE, &delimiter) != 0){
 			cleanup(fd, delimiter);
 			return 0;
 		}
 
-    if(tmp.items_count > 0 && (delimiter == '\n' || delimiter == '\0')) {
-      has_timeout = 1;
-      break;
-    }
-
+		if(tmp.items_count > 0 && (delimiter == '\n' || delimiter == '\0')) {
+			has_timeout = 1;
+			break;
+		}
+		
+		if(delimiter != ' ' || tmp.items_count == max_pairs) {
+			cleanup(fd, delimiter);
+			return 0;
+		}
 		ReservationItem *item = &tmp.items[tmp.items_count];
 		snprintf(item->vm_type_id, sizeof(item->vm_type_id), "%s", timeout_checker);
 

@@ -74,7 +74,7 @@ typedef struct Reservation {
     ReservationState state;                         // State of the reservation.
 
     unsigned int timeout;                           //Timeout for signal
-    unsigned int client_pid;
+    pid_t client_pid;
 } Reservation;
 
 typedef struct __attribute__((packed)){

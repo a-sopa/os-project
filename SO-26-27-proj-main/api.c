@@ -100,7 +100,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
 	/*--------READ RESPONSE FIFOS--------*/
 	Specs specs;
-	if (read_all(resp_rx, &specs, sizeof(specs)) == -1){
+	if (read_all(resp_rx, &specs, sizeof(specs)) <= 0){
 		perror("ERROR: Couldn't read from response pipe");
 		return EXIT_FAILURE;
 	}
@@ -111,7 +111,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	size_t disk = specs.resources.disk;
 	double cpus = specs.resources.cpu;
 
-	printf("%ld %ld %ld %2.f\n", num_servers, ram, disk, cpus); //TESTE
+	//printf("%ld %ld %ld %2.f\n", num_servers, ram, disk, cpus); //TESTE
 
 	//Print server's specifications to stdout
 	pretty_print_cloud_specs(num_servers, ram, disk, cpus);

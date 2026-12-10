@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <signal.h>
 
 #include "parser.h"
 #include "datacenter.h"
@@ -23,10 +24,12 @@ int main(int argc, char **argv){
 	datacenter_init(&dc);
 	pthread_t cleaner;
 
+	signal(SIGPIPE, SIG_IGN);
+
 	if (argc != 8) {
 	fprintf(stderr, "Usage: %s <servers> <ram> <disk> <cpus> <local_cores> <max_clients> <reg_fifo_name>\n", argv[0]);
 	return 1;
-  }
+  	}
 
 	size_t servers;
 	size_t ram;

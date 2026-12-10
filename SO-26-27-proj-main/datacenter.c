@@ -217,6 +217,20 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
 	return 0;
 }
 
+void datacenter_remove_pending(DataCenter *dc, int client_id) {
+	pthread_rwlock_wrlock(&dc->rw_lock);
+
+	// Backwards, because reservation_destroy shifts the array
+	for (size_t i = dc->num_reservations; i > 0; i--) {
+		Reservation *res = &dc->reservations[i - 1];
+
+		if (res->client_id == client_id && res->state == RES_STATE_PENDING)
+			reservation_destroy(dc, res);
+	}
+
+	pthread_rwlock_unlock(&dc->rw_lock);
+}
+
 int datacenter_execute(DataCenter *dc, const char *reservation_id) {
 	pthread_rwlock_wrlock(&dc->rw_lock);
 

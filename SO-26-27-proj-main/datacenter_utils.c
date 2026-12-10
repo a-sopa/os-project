@@ -14,6 +14,7 @@
 #include <pthread.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
+#include <signal.h>
 
 VMType *VMType_exists(DataCenter *dc, const char* type_id){
 	for(size_t i = 0; i < dc->num_vm_types; i++){
@@ -295,9 +296,9 @@ void *vm_timeout_thread(void *arg){
 	if (signal_running_vms(a, SIGTERM) > 0){
 		sleep(2);
 		signal_running_vms(a, SIGKILL);
-		signal(a->client_pid, SIGUSR1);
+		kill(a->client_pid, SIGUSR1);
 	}
-
+	free(a);
 	return NULL;
 }
 
@@ -330,6 +331,7 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		_exit(EXIT_FAILURE);
 	}
 
+	signal(SIGPIPE, SIG_DFL);
 	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
 
 	perror("execlp error");
@@ -482,6 +484,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 	}
 
 	int session_running = 1;
+	int has_reservation = 0;
 	char opcode;
 	while (session_running && read_all(req_rx, &opcode, sizeof(opcode)) > 0){
 		switch (opcode){
@@ -548,8 +551,9 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 
 				char res_result = 1;
-				if (datacenter_reserve(dc, &reservation) == 0){
+				if (!has_reservation && datacenter_reserve(dc, &reservation) == 0){
 					res_result = 0;
+					has_reservation = 1;
 				}
 
 				if (write_all(resp_tx, &res_result, sizeof(res_result)) == -1){
@@ -612,6 +616,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 		}
 	}
 	
+	datacenter_remove_pending(dc, (int)reg->client_id);
 	close(req_rx);
 	close(resp_tx);
 }
