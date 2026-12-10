@@ -12,7 +12,7 @@
 
 //RUN CODE: ./client 1 /tmp/req1 /tmp/resp1 /tmp/reg_fifo
 
-static int timed_out = 0;
+sig_atomic_t volatile timed_out = 0;
 
 static void user_signal_handler(int signal){
     if (signal == SIGUSR1){
