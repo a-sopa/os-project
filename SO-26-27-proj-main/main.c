@@ -24,6 +24,7 @@ int main(int argc, char **argv){
 	datacenter_init(&dc);
 	pthread_t cleaner;
 
+	// Ignore SIGPIPE so a client that closes its pipe does not kill the server
 	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR){
 		perror("ERROR: sigpipe error");
 		return 1;
@@ -55,14 +56,17 @@ int main(int argc, char **argv){
 		return 1;
 	}
 
+	// Resources of each server
 	Resources resources = {
 	.ram = ram,
 	.disk = disk,
 	.cpu = cpu
 	};
 
+	// snprintf cuts names that are too long instead of overflowing
 	snprintf(reg_fifo_path_name, sizeof(reg_fifo_path_name), "%s", argv[7]);
 
+	// Creates the servers and the buffer with max_clients slots
 	if(datacenter_configure(&dc, servers, &resources, max_clients) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		datacenter_destroy(&dc);
@@ -71,14 +75,14 @@ int main(int argc, char **argv){
 	dc.local_cores = num_cores;
 
 	/*-------CREATE THREADS-------*/
-	//Cria a thread de limpeza das VMs
+	// Cleaner thread: waits for finished VMs and frees their resources
 	if(pthread_create(&cleaner, NULL, vm_cleaner_thread, &dc) != 0){
 		fprintf(stderr, "Failed to create cleaner thread.\n");
 		datacenter_destroy(&dc);
 		return 1;
 	}
 
-	//Alocar memória das worker threads
+	// One worker thread per client served at the same time
 	pthread_t *workers = malloc(sizeof(pthread_t) * max_clients);
 	if (workers == NULL){
 		fprintf(stderr, "Failed to alocate memory for the worker threads!\n");
@@ -86,7 +90,7 @@ int main(int argc, char **argv){
 		return 1;
 	}
 
-	//Criar todas as worker threads 
+	// Workers wait on reg_not_empty until a client registers
 	for (size_t i = 0; i < max_clients; i++){
 		if (pthread_create(&workers[i], NULL, vm_worker_thread, &dc) != 0){
 			fprintf(stderr, "Failed to create worker thread %ld\n", i);
@@ -94,18 +98,21 @@ int main(int argc, char **argv){
 	}
 
 	/*-------REGISTER FIFO-------*/
+	// Remove a FIFO left by a previous run (otherwise mkfifo fails)
 	unlink(reg_fifo_path_name);
 	if (mkfifo(reg_fifo_path_name, MKFIFO_PERMISSION) == -1){
 		perror("Error: Couldn't create register fifo");
 		return 1;
 	}
 
+	// O_RDWR: open does not block and read never gets EOF when clients leave
 	int rf = open(reg_fifo_path_name, O_RDWR); //Server reads fifo
 	if (rf == -1){
 		perror("Error: Open register fifo");
 		exit(EXIT_FAILURE);
 	}
 
+	/*-------PRODUCER LOOP-------*/
 	Registration registration;
 	while (1){
 		if (read_all(rf, &registration, sizeof(registration)) == -1){
@@ -126,6 +133,6 @@ int main(int argc, char **argv){
 		pthread_cond_signal(&dc.reg_not_empty); //Signal that the register is not empty (wakes the worker threads)
 		pthread_mutex_unlock(&dc.reg_mutex);
 
-		printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
+		//printf("%d %s %s %u\n", registration.opcode, registration.request_pipe_name, registration.response_pipe_name, registration.client_id); //TESTE
 	}
 }

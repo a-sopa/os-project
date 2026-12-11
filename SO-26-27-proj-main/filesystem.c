@@ -142,21 +142,19 @@ int copy_file(char *src_file, char *dst_file){
 	char buffer[MAX_BUFFER_SIZE + 1];
 
 	while(1){
-		ssize_t bytes_read = readAll(fd_src, buffer); //Ler o ficheiro original
+		ssize_t bytes_read = readAll(fd_src, buffer); //Read the source file
 
-		if (bytes_read < 0){ //Erro de leitura
+		if (bytes_read < 0){ //Read error
 			close(fd_src);
 			close(fd_dst);
 			return EXIT_FAILURE;
 		}
 
-		if (bytes_read == 0){ //Fim da leitura
+		if (bytes_read == 0){ //End of file
 			break;
 		}
 
-		if(writeAll(fd_dst, buffer, (size_t)bytes_read) != EXIT_SUCCESS){ //Escrever no ficheiro de destino
-			close(fd_src);
-			close(fd_dst);
+		if(writeAll(fd_dst, buffer, (size_t)bytes_read) != EXIT_SUCCESS){ //Write to the destination
 			return EXIT_FAILURE;
 		}
 	}

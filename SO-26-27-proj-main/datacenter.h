@@ -106,6 +106,7 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation);
  */
 int datacenter_list(DataCenter *dc);
 
+// Deletes the PENDING reservations of a client that disconnected
 void datacenter_remove_pending(DataCenter *dc, int client_id);
 
 /**

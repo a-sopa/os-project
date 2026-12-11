@@ -384,6 +384,8 @@ size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
 	char delimiter = ' ';
 	Reservation tmp = {0};
 
+	// Syntax: R <ID> <TIMEOUT> [<VM_TYPE> <AMOUNT> <SERVER_ID>]+
+
 	// Parse reservation id
 	if(read_string(fd, tmp.id, MAX_STRING_SIZE, &delimiter) != 0 || delimiter != ' '){
 		cleanup(fd, delimiter);

@@ -7,6 +7,7 @@
 #include <string.h>
 #include <pthread.h>
 
+// Initializes the counters, locks and condition variables (before any thread exists)
 void datacenter_init(DataCenter *dc) {
 	dc->servers = NULL;
 	dc->num_servers = 0;
@@ -72,7 +73,7 @@ void datacenter_init(DataCenter *dc) {
 		pthread_cond_destroy(&dc->reg_not_empty);
 		pthread_cond_destroy(&dc->reg_not_full);
 	}
-
+	// Empty circular buffer
 	dc->reg_head = 0;
 	dc->reg_tail = 0;
 	dc->reg_count = 0;
@@ -80,6 +81,7 @@ void datacenter_init(DataCenter *dc) {
 	dc->shutting_down = 0;
 }
 
+// Frees the VMs, the servers and the buffer, and destroys the locks
 void datacenter_destroy(DataCenter *dc) {
 	for (size_t i = 0; i < dc->num_servers; i++) {
 		for(size_t j = 0; j < dc->servers[i].num_hosted_vms; j++){
@@ -98,6 +100,7 @@ void datacenter_destroy(DataCenter *dc) {
 	pthread_cond_destroy(&dc->all_done);
 }
 
+// Creates num_servers servers with the same resources and a buffer with max_clients slots (no lock: no threads yet)
 int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources, size_t max_clients){
 	if(dc->configured){
 		fprintf(stderr, "Data Center is already configured!\n");
@@ -117,7 +120,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 	}
 
 	for (size_t i = 0; i < num_servers; i++) {
-		dc->servers[i].id = i+1;
+		dc->servers[i].id = i+1; //Server ids start at 1
 		dc->servers[i].total = *resources;
 		dc->servers[i].available = *resources;
 		dc->servers[i].num_hosted_vms = 0;
@@ -139,6 +142,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 	return 0;
 }
 
+// Command D: validates the VM type and stores it with absolute paths (write lock: changes vm_types)
 int datacenter_define_VM(DataCenter *dc, VMType *type){
 	pthread_rwlock_wrlock(&dc->rw_lock);
 
@@ -148,7 +152,7 @@ int datacenter_define_VM(DataCenter *dc, VMType *type){
 		return 1;
 	}
 
-	if(VMType_exists(dc, type->id) != NULL){
+	if(VMType_exists(dc, type->id) != NULL){ //Ids must be unique
 		fprintf(stderr, "VM type with id %s already exists.\n", type->id);
 		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
@@ -166,6 +170,7 @@ int datacenter_define_VM(DataCenter *dc, VMType *type){
 		return 1;
 	}
 
+	// Absolute paths, because the VM runs after chdir() to its own folder
 	if (absolute_path(type->exec_path, type->exec_path, MAX_PATH_SIZE) != 0 ||
 			absolute_path(type->input_folder, type->input_folder, MAX_PATH_SIZE) != 0) {
 		fprintf(stderr, "Invalid path.\n");
@@ -185,6 +190,7 @@ int datacenter_define_VM(DataCenter *dc, VMType *type){
 	return 0;
 }
 
+// Command R: checks that every VM fits, then takes the resources (all or nothing, under the write lock)
 int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
 	pthread_rwlock_wrlock(&dc->rw_lock);
 
@@ -194,7 +200,7 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
 		return 1;
 	}
 
-	if(reservation_validate(dc, reservation) != 0){
+	if(reservation_validate(dc, reservation) != 0){ //Simulates the reservation on a copy of the resources
 		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
@@ -205,7 +211,7 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
 		return 1;
 	}
 
-	if (reservation_commit(dc, reservation) != 0){
+	if (reservation_commit(dc, reservation) != 0){ //Creates the VMs and takes the resources from the servers
 		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
@@ -217,6 +223,7 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
 	return 0;
 }
 
+// Called when a client leaves: deletes its PENDING reservations (RUNNING ones keep going)
 void datacenter_remove_pending(DataCenter *dc, int client_id) {
 	pthread_rwlock_wrlock(&dc->rw_lock);
 
@@ -231,6 +238,7 @@ void datacenter_remove_pending(DataCenter *dc, int client_id) {
 	pthread_rwlock_unlock(&dc->rw_lock);
 }
 
+// Command A: starts every VM of a PENDING reservation and marks it RUNNING
 int datacenter_execute(DataCenter *dc, const char *reservation_id) {
 	pthread_rwlock_wrlock(&dc->rw_lock);
 
@@ -240,13 +248,13 @@ int datacenter_execute(DataCenter *dc, const char *reservation_id) {
 		return 1;
 	}
 	
-	Reservation *res = find_pending_reservation(dc, reservation_id);
+	Reservation *res = find_pending_reservation(dc, reservation_id); //NULL if it does not exist or already ran
 	if (!res){
 		pthread_rwlock_unlock(&dc->rw_lock);
 		return 1;
 	}
 
-	if (spawn_all_vms(dc, res) != 0){
+	if (spawn_all_vms(dc, res) != 0){ //Copies the input folders and forks one process per VM
 		pthread_rwlock_unlock(&dc->rw_lock);	
 		return 1;
 	}
