@@ -10,7 +10,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <math.h>
 #include <pthread.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
@@ -250,18 +249,6 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 
 	dc->num_reservations--;
 }
-
-// static int calculate_cpulimit(double vm_vcpu, size_t local_cores, double cpus_per_server, size_t num_servers){
-// 	double limit = 100 * vm_vcpu * (double)local_cores / (cpus_per_server * (double)num_servers);
-
-// 	int result = (int)round(limit);
-
-// 	//Caso o valor arredondado de cpu limit seja < 1 arredonda
-// 	if(result < 1)
-// 		result = 1;
-
-// 	return result;
-// }
 
 // Returns 1 if some RUNNING VM still has this pid (it was not reaped by the cleaner yet)
 static int vm_is_running(DataCenter *dc, pid_t pid){
