@@ -263,8 +263,7 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 // 	return result;
 // }
 
-// Verifica se a VM do pid ainda está a correr
-// Vai ser usado mais tarde para mandar o signal
+// Returns 1 if some RUNNING VM still has this pid (it was not reaped by the cleaner yet)
 static int vm_is_running(DataCenter *dc, pid_t pid){
 	for (size_t i = 0; i < dc->num_reservations; i++){
 		Reservation *res = &dc->reservations[i];
@@ -276,11 +275,12 @@ static int vm_is_running(DataCenter *dc, pid_t pid){
 	return 0;
 }
 
+// Sends the signal to the VMs of the execution that are still running; returns how many got it
 static int signal_running_vms(TimeoutInfo *arg, int signal){
 	int killed = 0;
-	pthread_rwlock_rdlock(&arg->dc->rw_lock);
+	pthread_rwlock_rdlock(&arg->dc->rw_lock); //Read lock: the cleaner cannot destroy VMs meanwhile
 	for (size_t i = 0; i < arg->num_pids; i++){
-		if (vm_is_running(arg->dc, arg->pids[i])){
+		if (vm_is_running(arg->dc, arg->pids[i])){ //Never signal a pid that already finished
 			kill(arg->pids[i], signal);
 			killed++;
 		}
@@ -289,25 +289,27 @@ static int signal_running_vms(TimeoutInfo *arg, int signal){
 	return killed;
 }
 
+// One thread per execution: after the timeout sends SIGTERM, 2 s later SIGKILL, and warns the client with SIGUSR1
 void *vm_timeout_thread(void *arg){
 	TimeoutInfo *a = (TimeoutInfo*)arg;
 
 	sleep(a->timeout);
-	if (signal_running_vms(a, SIGTERM) > 0){
-		sleep(2);
-		signal_running_vms(a, SIGKILL);
-		kill(a->client_pid, SIGUSR1);
+	if (signal_running_vms(a, SIGTERM) > 0){ //Only if some VM was still running
+		sleep(2); //Time for the VMs to finish cleanly
+		signal_running_vms(a, SIGKILL);  //SIGKILL cannot be caught or ignored
+		kill(a->client_pid, SIGUSR1); //Tell the client its VMs were stopped
 	}
-	free(a);
+	free(a); //Allocated by spawn_all_vms
 	return NULL;
 }
 
+// Child after fork(): goes to the VM folder, sets RAM/disk limits and becomes the VM program (never returns)
 void spawn_vm_child(const VM *vm, const char *res_id) {
 	char vm_dir[MAX_PATH_SIZE];
 
-	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST-%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obter o path completo
+	snprintf(vm_dir, sizeof(vm_dir), "/tmp/CloudIST-%s/%s/%s", NUMERO_GRUPO, res_id, vm->id); //Obtain absolute path
 
-	//Mudar diretoria
+	//Change directory
 	if (chdir(vm_dir)!=0){
 		perror("chdir error");
 		_exit(EXIT_FAILURE);
@@ -315,7 +317,7 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 
 	struct rlimit lim;
 
-	//Configurar os limites de RAM
+	// RAM limit (GB -> bytes: << 30 is * 2^30)
 	lim.rlim_cur = (rlim_t)vm->type->required.ram << 30;
 	lim.rlim_max = (rlim_t)vm->type->required.ram << 30;
 	if (setrlimit(RLIMIT_AS, &lim) != 0){
@@ -323,7 +325,7 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		_exit(EXIT_FAILURE);
 	}
 
-	//Configurar os limites por Ficheiro
+	// Maximum size of each file the VM writes (GB -> bytes)
 	lim.rlim_cur = (rlim_t)vm->type->required.disk << 30;
 	lim.rlim_max = (rlim_t)vm->type->required.disk << 30;
 	if (setrlimit(RLIMIT_FSIZE, &lim) != 0){
@@ -331,14 +333,15 @@ void spawn_vm_child(const VM *vm, const char *res_id) {
 		_exit(EXIT_FAILURE);
 	}
 
-	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL);
+	execl(vm->type->exec_path, vm->type->exec_path, (char*)NULL); //Only returns on error
 
 	perror("execl error");
-	_exit(127);
+	_exit(127); //_exit: the child must not flush or run the parent's cleanup
 }
 
+// Command A: copies the input folder and forks one process per VM, then starts the timeout thread
 int spawn_all_vms(DataCenter *dc, Reservation *res) {
-	TimeoutInfo *info = malloc(sizeof(TimeoutInfo));
+	TimeoutInfo *info = malloc(sizeof(TimeoutInfo)); //Freed by the timeout thread
 	if(info == NULL) {
 		return -1;
 	}
@@ -360,21 +363,20 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 			return -1;
 		}
 
-		//Filho transforma-se em VM
+		//Child: becomes the VM
 		if(pid == 0) {
 			spawn_vm_child(vm, res->id);	
 		}
 
-		//Pai guarda o pid e marca a VM como em execução
+		// Parent: saves the pid and marks the VM as running
 		vm->pid = pid;
 		vm->state = VM_STATE_RUNNING;
 
 		info->pids[i] = pid;
 
 		pthread_mutex_lock(&dc->mutex);
-		//Incrementa a quantidade de VMs ativas
 		dc->active_vms++; 
-		//Acordar a thread de limpeza
+		//Wake the cleaner thread		
 		pthread_cond_signal(&dc->cond);
 		pthread_mutex_unlock(&dc->mutex);
 	}
@@ -389,10 +391,11 @@ int spawn_all_vms(DataCenter *dc, Reservation *res) {
 		free(info);
 		return -1;
 	};
-	pthread_detach(timeout_thread);
+	pthread_detach(timeout_thread); //Nobody joins it: its memory is freed when it ends
 	return 0;
 }
 
+// Destroys the RUNNING VM with this pid and the reservation if it was its last VM (needs the write lock)
 int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
 	for (size_t i = 0; i < dc->num_reservations; i++){
 		Reservation *res = &dc->reservations[i];
@@ -401,12 +404,10 @@ int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
 			if (res->vms[j]->state != VM_STATE_RUNNING || res->vms[j]->pid != pid)
 				continue;
 
-			
 			vm_destroy(res->vms[j]);
-			res->vms[j] = res->vms[--res->num_vms];
+			res->vms[j] = res->vms[--res->num_vms]; //Last VM takes its place in the array
 
-			//Se for a última VM apaga a reserva
-			if (res->num_vms == 0)
+			if (res->num_vms == 0) //Last VM of the reservation: delete the reservation
 				reservation_destroy(dc, res);
 
 			return 1;
@@ -415,17 +416,18 @@ int destroy_vm_by_pid(DataCenter *dc, pid_t pid){
 	return 0;
 }
 
+// Waits for VMs to finish (wait) and frees their resources; sleeps while no VM is running
 void *vm_cleaner_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
 
 	while(1){
 		pthread_mutex_lock(&dc->mutex);
 
-		//Esperar caso não hajam VMs ativas (ou até ser pedido para terminar)
+		// Sleep while there are no running VMs (wait() would fail right away)
 		while (dc->active_vms == 0 && !dc->shutting_down)
 			pthread_cond_wait(&dc->cond, &dc->mutex);
 
-		//Sem VMs ativas e o programa a terminar: sair da thread
+		//Without active VMs and the program shutting down: leaves the thread
 		if (dc->active_vms == 0 && dc->shutting_down){
 			pthread_mutex_unlock(&dc->mutex);
 			break;
@@ -434,9 +436,9 @@ void *vm_cleaner_thread(void *arg){
 		pthread_mutex_unlock(&dc->mutex);
 
 		int status;
-		pid_t pid = wait(&status);
+		pid_t pid = wait(&status); //Blocks until any VM ends (no lock held while waiting)
 
-		if (pid > 0){ //Caso uma VM tenha terminado
+		if (pid > 0){ //In case a VM has ended
 			pthread_rwlock_wrlock(&dc->rw_lock);
 			int destroyed = destroy_vm_by_pid(dc, pid);
 			pthread_rwlock_unlock(&dc->rw_lock);
@@ -445,7 +447,7 @@ void *vm_cleaner_thread(void *arg){
 				pthread_mutex_lock(&dc->mutex);
 				dc->active_vms--;
 
-				//Avisar o main quando a ultima VM ativa termina
+				//Warns main when the last active VM ends
 				if (dc->active_vms == 0)
 					pthread_cond_signal(&dc->all_done);
 
@@ -456,7 +458,9 @@ void *vm_cleaner_thread(void *arg){
 	return NULL;
 }
 
+// Serves one client: opens its pipes, sends the specs and answers D/R/A/L until it disconnects
 void handle_client(DataCenter *dc, Registration *reg){
+	// Same order as the client (request first) so neither side blocks forever in open()
 	int req_rx = open(reg->request_pipe_name, O_RDONLY);
 	if (req_rx == -1){
 		perror("ERROR: Couldn't open the request pipe");
@@ -470,6 +474,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 		return;
 	}
 
+	// Answer to connect: number of servers and resources of each one
 	Specs specs = {0};
 	specs.result = 0;
 	specs.num_servers = dc->num_servers;
@@ -484,8 +489,10 @@ void handle_client(DataCenter *dc, Registration *reg){
 	}
 
 	int session_running = 1;
-	int has_reservation = 0;
+	int has_reservation = 0; //Only one successful reservation per session
 	char opcode;
+
+	// read_all <= 0: the client closed the pipe (or error), so the session ends
 	while (session_running && read_all(req_rx, &opcode, sizeof(opcode)) > 0){
 		switch (opcode){
 			case DISCONNECT:
@@ -493,7 +500,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 
 			case DEFINE:
-				//Read the input from the pipe
+				// Request: the whole VMType struct
 				VMType input_def;
 				if (read_all(req_rx, &input_def, sizeof(input_def)) <= 0){
 					session_running = 0;
@@ -515,6 +522,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 
 			case RESERVE:
+				// Request: id | items_count | timeout | items_count x (type, amount, server)
 				Reservation reservation = {0};
 				if (read_all(req_rx, &reservation.id, sizeof(reservation.id)) <= 0 ||
 					read_all(req_rx, &reservation.items_count, sizeof(reservation.items_count)) <= 0 ||
@@ -524,13 +532,14 @@ void handle_client(DataCenter *dc, Registration *reg){
 					break;
 				}
 
-				if (reservation.items_count > MAX_RESERVATIONS_ITEMS){
+				if (reservation.items_count > MAX_RESERVATIONS_ITEMS){ //Would overflow the items array
 					session_running = 0;
 					break;
 				}
 
-				reservation.client_id = (int)reg->client_id; 
-				reservation.client_pid = reg->client_pid;
+				reservation.client_id = (int)reg->client_id; //Owner, to delete its PENDING reservations later
+				reservation.client_pid = reg->client_pid; //Who gets SIGUSR1 on timeout
+
 
 				for (size_t i = 0; i < reservation.items_count; i++) {
 					ReservationItem *item = &reservation.items[i];
@@ -561,6 +570,7 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 
 			case EXE:
+				// Requests reservation ID
 				char res_id[MAX_STRING_SIZE];
 				//Read the request pipe
 				if(read_all(req_rx, res_id, sizeof(res_id)) <= 0) {
@@ -578,10 +588,11 @@ void handle_client(DataCenter *dc, Registration *reg){
 				}
 				break;
 
-			case LIST: 
+			case LIST:
+				// Answer: number of VMs, then one ListVM per VM
 				PreList pre = {0};
 
-				pthread_rwlock_rdlock(&dc->rw_lock); 
+				pthread_rwlock_rdlock(&dc->rw_lock); //Read lock: the VMs cannot change while they are sent
 
 				for (size_t i = 0; i < dc->num_servers; i++) {
 					pre.num_vms += dc->servers[i].num_hosted_vms;
@@ -610,13 +621,13 @@ void handle_client(DataCenter *dc, Registration *reg){
 				break;
 		}
 	}
-	
+	// Client left: free its reservations that never ran
 	datacenter_remove_pending(dc, (int)reg->client_id);
 	close(req_rx);
 	close(resp_tx);
 }
 
-
+// Consumer: takes one registration from the buffer and serves that client, forever
 void *vm_worker_thread(void *arg){
 	DataCenter *dc = (DataCenter*)arg;
 
@@ -639,7 +650,7 @@ void *vm_worker_thread(void *arg){
 		pthread_cond_signal(&dc->reg_not_full); //Signal that there is a free space in the buffer
 		pthread_mutex_unlock(&dc->reg_mutex);
 
-		handle_client(dc, &reg);
+		handle_client(dc, &reg); 
 	}
 	return NULL;
 }

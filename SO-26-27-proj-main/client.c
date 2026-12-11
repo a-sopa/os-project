@@ -12,8 +12,10 @@
 
 //RUN CODE: ./client 1 /tmp/req1 /tmp/resp1 /tmp/reg_fifo
 
+// Set to 1 by the SIGUSR1 handler when the server stops our VMs (timeout)
 sig_atomic_t volatile timed_out = 0;
 
+// SIGUSR1 handler: only sets the flag (printf is not safe inside a handler)
 static void user_signal_handler(int signal){
     if (signal == SIGUSR1){
         timed_out = 1;
@@ -61,7 +63,7 @@ int main(int argc, char **argv){
         return 1;
     }
 
-    //When SIGUSR1 is received run the handler
+    // Install the handler: the server sends SIGUSR1 (to our pid) when a timeout kills our VMs
     if (signal(SIGUSR1, user_signal_handler) == SIG_ERR) {
         perror("ERROR: client signal error");
         return 1;
@@ -97,9 +99,10 @@ void run_commands(int fd) {
         ParsedCommand cmd = {0};
         parse_cmd(fd, &cmd);
 
+        // Checked after each command: the signal may have arrived while we were reading
         if (timed_out){
             fprintf(stderr, "ERROR: Timeout limit exceeded.\n");
-            break;
+            break; //Leaves the loop, so main disconnects and exits
         }
 
         if (cmd.type == EOC)

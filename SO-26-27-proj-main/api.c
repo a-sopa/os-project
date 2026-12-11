@@ -51,6 +51,7 @@ void print_vm(char * vm_id, char * vm_type_id, size_t server_id, char vm_state) 
 
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path, unsigned int client_id) {
 	/*--------CREATING FIFOS--------*/
+	// Remove FIFOs left by a previous run with the same names (otherwise mkfifo fails)
 	unlink(req_pipe_path);
 	unlink(resp_pipe_path);
 
@@ -67,12 +68,12 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	}
 
 	//Fill the registration parameters
-	Registration registration = {0};
+	Registration registration = {0}; //Zeroed, so no garbage bytes are sent
 	registration.opcode = 1;
 	snprintf(registration.request_pipe_name, sizeof(registration.request_pipe_name), "%s", req_pipe_path);
 	snprintf(registration.response_pipe_name, sizeof(registration.response_pipe_name), "%s", resp_pipe_path);
 	registration.client_id = client_id;
-	registration.client_pid = getpid();
+	registration.client_pid = getpid(); //The server sends SIGUSR1 to this pid on timeout
 
 	//Fill the static attributes
 	snprintf(request_pipe_path, sizeof(request_pipe_path), "%s", req_pipe_path);
@@ -85,6 +86,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	close(server_rx);
 
 	/*--------OPEN CLIENT FIFOS--------*/
+	// Blocks until a worker thread takes our registration and opens the other end
 	req_tx = open(req_pipe_path, O_WRONLY); //Open the request pipe to write the request
 	if (req_tx == -1){
 		perror("ERROR: Couldn't open request pipe to write");
@@ -98,6 +100,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	}
 
 	/*--------READ RESPONSE FIFOS--------*/
+	// The server answers with the number of servers and the resources of each one
 	Specs specs;
 	if (read_all(resp_rx, &specs, sizeof(specs)) <= 0){
 		return EXIT_FAILURE;
@@ -116,7 +119,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 	return 0;
 }
 
-
+// Tells the server we are leaving, then closes and deletes our FIFOs
 int cloudIst_disconnect(){
 	char opcode = 2;
 
@@ -133,6 +136,7 @@ int cloudIst_disconnect(){
 	return 0;
 }
 
+// Request: opcode | VMType struct. Response: 1 char (0 = success)
 int cloudIst_define(VMType vm_type) {
 	char opcode = 3;
 
@@ -145,7 +149,7 @@ int cloudIst_define(VMType vm_type) {
 	} 
 
 	char result;
-	if (read_all(resp_rx, &result, sizeof(result)) <= 0){
+	if (read_all(resp_rx, &result, sizeof(result)) <= 0){ //0: the server closed the pipe
 		return 1;
 	}
 
@@ -156,6 +160,7 @@ int cloudIst_define(VMType vm_type) {
 	return 1;
 }
 
+// Request: opcode | id | items_count | timeout | items_count x (type, amount, server). Response: 1 char
 int cloudIst_reserve(Reservation reservation) {
 	char opcode = 4;
 	if (write_all(req_tx, &opcode, sizeof(opcode)) == -1 ||
@@ -187,6 +192,7 @@ int cloudIst_reserve(Reservation reservation) {
 	return 1;
 }
 
+// Request: opcode | reservation id (fixed size). Response: 1 char
 int cloudIst_run(char *reservation_id) {
 	char opcode = 5;
 
@@ -212,6 +218,7 @@ int cloudIst_run(char *reservation_id) {
 	return 1;
 }
 
+// Request: opcode. Response: PreList (number of VMs), then one ListVM per VM
 int cloudIst_list_vms() {
 	char opcode = 6;
 
@@ -230,7 +237,7 @@ int cloudIst_list_vms() {
 	}
 
 	ListVM vm_to_list;
-
+	// Reads exactly the number of VMs announced in PreList
 	for (size_t i = 0; i < pre.num_vms; i++){
 		if (read_all(resp_rx, &vm_to_list, sizeof(vm_to_list)) <= 0){
 			return EXIT_FAILURE;
