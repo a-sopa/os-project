@@ -50,15 +50,6 @@ int absolute_path(const char *path, char *buffer, size_t size){
   return 0;
 }
 
-static int filter_conf(const struct dirent *entry){
-	const char *ext = strrchr(entry->d_name, '.'); // ext-> aponta para a extensão do ficheiro de entrada
-	return (ext && strcmp(ext, ".conf") == 0); //Verificar se a extensão é .conf
-}
-
-int get_conf_files(const char *dirpath, struct dirent ***fileList){
-  	return scandir(dirpath, fileList, filter_conf, alphasort);
-}
-
 int writeAll(int fd, const char *buffer, size_t num){
 	size_t done = 0;
 
@@ -253,13 +244,4 @@ int remove_dir_recursive(const char *path) {
 	ret = 1;
 
   return ret;
-}
-
-void free_list(struct dirent **list, int length){
-	if (list == NULL) return;
-
-	for (int i = 0; i < length; i++){
-		free(list[i]);
-	}
-	free(list);
 }

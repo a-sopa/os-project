@@ -2,6 +2,7 @@
 #define COMMON__H
 #include <stddef.h>
 #include <sys/types.h>
+#include <pthread.h>
 
 #include "constants.h"
 
